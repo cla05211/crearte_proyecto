@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { SupabaseService } from 'src/supabase/supabase.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { InsertarConsultaDto } from './dto/InsertarConsultaDto.dto';
 import { ConsultaResponseDTO } from './dto/ConsultaResponse.dto';
 import { ConsultaAsignadaResponseDTO } from './dto/ConsultaAsignadaResponse.dto';
