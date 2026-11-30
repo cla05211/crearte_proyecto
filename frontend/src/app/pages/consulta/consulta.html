@@ -115,8 +115,8 @@
         {
           <span class="eyebrow">{{ resultado()!.repetida ? '¡Hola de nuevo!' : '¡Listo!' }}</span>
           <h1 id="consulta-title">
-            @if (resultado()!.repetida) { Seguí hablando con {{ resultado()!.vendedora }} }
-            @else { {{ nombreCliente() }}, te va a atender {{ resultado()!.vendedora }} }
+            @if (resultado()!.repetida) { Seguí hablando con {{ nombreVendedora() }} }
+            @else { {{ nombreCliente() }}, te va a atender {{ nombreVendedora() }} }
           </h1>
           <p>Tocá el botón para escribirle por WhatsApp. El mensaje ya va armado con los datos de tu promo.</p>
 

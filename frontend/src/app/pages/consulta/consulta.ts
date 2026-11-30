@@ -136,13 +136,16 @@ export class Consulta
 
         const datos = this.formulario.getRawValue();
         const nivel = this.niveles.find((n) => n.value === datos.nivel)?.label ?? datos.nivel;
-        const primerNombre = (r.vendedora ?? '').split(' ')[0];
+        const primerNombre = this.nombreVendedora();
         const texto =
             `¡Hola${primerNombre ? ' ' + primerNombre : ''}! Soy ${datos.nombre.trim()}, del ${datos.colegio.trim()} ` +
             `(${datos.localidad.trim()}). ${nivel}, promo ${datos.promo}. Consulta #${r.id_consulta}`;
 
         return `https://wa.me/${soloDigitos(r.vendedora_wpp)}?text=${encodeURIComponent(texto)}`;
     });
+
+    // Solo el primer nombre de la vendedora (sin apellido)
+    readonly nombreVendedora = computed(() => (this.resultado()?.vendedora ?? '').trim().split(' ')[0]);
 
     readonly nombreCliente = computed(() => (this.resultado() ? this.formulario.getRawValue().nombre.trim().split(' ')[0] : ''));
 }
