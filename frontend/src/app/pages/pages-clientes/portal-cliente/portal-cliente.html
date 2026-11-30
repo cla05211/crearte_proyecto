@@ -1,20 +1,20 @@
 <main class="inicio-page">
-  <section class="ds-container inicio-container">
-    <header class="inicio-header">
-      <span class="ds-eyebrow">Portal de clientes</span>
-      <h1 class="ds-heading-1">¡Hola!</h1>
-      <p class="ds-text-muted">Desde acá podés seguir todo lo de tu pedido.</p>
-    </header>
+  <h1 class="inicio-titulo-oculto">Portal de clientes</h1>
 
-    <nav class="inicio-accesos" aria-label="Secciones del portal">
-      @for (acceso of accesos; track acceso.ruta) {
-        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: acceso }" />
-      }
-      @if (contratoDisponible()) {
-        <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: accesoContrato }" />
-      }
-    </nav>
-  </section>
+  <!-- Imagen de bienvenida: en pantallas grandes las tarjetas quedan encima, debajo de "Crearte Buzos" -->
+  <picture class="inicio-portada">
+    <source srcset="/home-clientes.webp" type="image/webp" />
+    <img src="/home-clientes.jpg" alt="Bienvenidos a Crearte Buzos" width="2576" height="1127" decoding="async" fetchpriority="high" />
+  </picture>
+
+  <nav class="inicio-accesos" aria-label="Secciones del portal">
+    @for (acceso of accesos; track acceso.ruta) {
+      <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: acceso }" />
+    }
+    @if (contratoDisponible()) {
+      <ng-container *ngTemplateOutlet="tarjeta; context: { $implicit: accesoContrato }" />
+    }
+  </nav>
 </main>
 
 <ng-template #tarjeta let-acceso>

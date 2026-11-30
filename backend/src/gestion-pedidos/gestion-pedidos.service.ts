@@ -155,14 +155,12 @@ export class GestionPedidosService
         return pedidosVentas;
     }
 
-    // accion: desde Presupuesto es "Plan modificado"; cuando lo dispara la carga de talles, "Plan recalculado por talles"
     async modificarPlanPedido(dto: ModificarPlanPedidoDTO, autor: AutorAuditoria, accion: string = ACCIONES_AUDITORIA.PLAN_MODIFICADO)
     {
         const presupuestoAnterior = await this.auditoriaService.fotoPresupuesto(dto.id_pedido);
         const cambiaBeneficios = dto.beneficios !== undefined;
         const beneficiosAnteriores = cambiaBeneficios ? await this.auditoriaService.fotoBeneficios(dto.id_pedido) : null;
 
-        // Con beneficios, plan y beneficios se guardan en la misma transacción
         const { data, error } = await this.sb.supabase.rpc(
             cambiaBeneficios ? 'modificar_plan_y_beneficios_pedido' : 'modificar_plan_pedido',
             { payload: dto as unknown as Json }
@@ -199,8 +197,6 @@ export class GestionPedidosService
         return data;
     }
 
-    // Baja de un colegio. Primero la devolución: si falla, el pedido no queda cancelado a medias.
-    // devolverPagos no duplica la devolución si se reintenta (suma también la devolución anterior).
     async cancelarPedido(idPedido: number, motivo: MotivoCancelacion, devolucionPlata: boolean, autor: AutorAuditoria, banco?: string)
     {
         const { data: pedido, error } = await this.sb.supabase
@@ -228,7 +224,6 @@ export class GestionPedidosService
             await this.pagos.devolverPagos(idPedido, banco);
         }
 
-        // Estado y motivo en un mismo update: no puede quedar cancelado sin motivo
         const { error: errorCancelar } = await this.sb.supabase
         .from('pedidos')
         .update({ estado_general: ESTADO_PEDIDO_CANCELADO, motivo_cancelacion: motivo })
@@ -239,8 +234,6 @@ export class GestionPedidosService
             throw new BadRequestException(errorCancelar.message);
         }
 
-        // Quién canceló y cuándo (el motivo también queda en pedidos.motivo_cancelacion para las estadísticas).
-        // Se guarda el estado que tenía para ver si se canceló estando ya en producción.
         await this.auditoriaService.registrar({
             tipo: 'cancelacion',
             accion: ACCIONES_AUDITORIA.PEDIDO_CANCELADO,
@@ -268,8 +261,6 @@ export class GestionPedidosService
         return await this.auditoriaService.crearUrlArchivo(idAuditoria, version);
     }
 
-    // Total del pedido = seña acordada + importes de las cuotas (después de modificar el plan,
-    // las cuotas ya no son todas iguales, así que se suman las reales en vez de productos * nroCuotas)
     async obtenerImporteTotalPedido(idPedido: number): Promise<number>
     {
         const { data, error } = await this.sb.supabase
@@ -313,8 +304,6 @@ export class GestionPedidosService
         return presupuestoPedido;
     }
 
-    // anio = año en que se hizo la venta (no la promo). El mes se corta a la medianoche de Argentina:
-    // con new Date(anio, mes) el servidor (en UTC) pasaba las ventas del último día después de las 21 h al mes siguiente.
     async obtenerDatosPedidosControlTallesDisenio(mes:number, anio:number,busqueda?:string): Promise<ControlTallesDisenioDTO[]>
     {
         const desde = inicioDiaArgentina(anio, mes, 1);
@@ -336,7 +325,6 @@ export class GestionPedidosService
                 ,pagos(monto, motivo),
             prendas_pedido(count)`)
         .eq("pagos.motivo", "Seña")
-        // Los pedidos cancelados no siguen con talles ni diseño
         .or(`estado_general.is.null,estado_general.neq.${ESTADO_PEDIDO_CANCELADO}`)
         .gte("grupos.created_at", desde)
         .lt("grupos.created_at", hasta)
@@ -437,7 +425,6 @@ export class GestionPedidosService
                 bandera: this.estadoPrenda(this.pedidos.tieneBandera(pedido.beneficios_pedido,pedido.agregados_globales_pedido), pedido.estado_bandera),
                 pantalon: this.estadoPrenda(this.determinarPedidoIncluyePrenda(pedido.productos_pedidos, PANTALONES), pedido.estado_pantalon),
                 estado_pedido: pedido.estado_general!,
-                // La fila de contratos se crea/actualiza cuando firman todos los padres (marcarContratoFirmado)
                 contratoFirmado: pedido.grupos.contratos.some(c => c.firmado === true),
                 }));
 
@@ -455,7 +442,6 @@ export class GestionPedidosService
         return estadoGuardado === 'Ok' ? 'Ok' : 'Pendiente';
     }
 
-    // Asigna nro de fábrica, fecha de entrega y vencimiento de la última cuota en una sola transacción (RPC).
     async enviarPedidoFabrica(idPedido: number, mesEntrega: number, anioEntrega: number): Promise<{ nroFabrica: number }>
     {
         const { data, error } = await this.sb.supabase.rpc('enviar_pedido_a_fabrica', {
@@ -533,7 +519,6 @@ export class GestionPedidosService
 
         if (dto.estadoBoceto !== undefined) cambios.estado_boceto = dto.estadoBoceto;
         if (dto.idDiseniadora !== undefined) cambios.id_disenadora = dto.idDiseniadora;
-        // String vacío = ya no pierde el beneficio
         if (dto.motivoPerdidaBeneficio !== undefined) cambios.motivo_perdida_beneficio = dto.motivoPerdidaBeneficio?.trim() || null;
         if (dto.enviadaProduccion !== undefined) cambios.enviado_produccion = dto.enviadaProduccion;
 
@@ -548,7 +533,6 @@ export class GestionPedidosService
         .eq("id", idBandera)
         .select("id");
 
-        // El check de la tabla rechaza motivo de pérdida en banderas compradas
         if (error)
         {
             throw new BadRequestException(error.message);

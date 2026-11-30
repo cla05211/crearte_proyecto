@@ -122,7 +122,6 @@ export class UsuariosService {
 
         if (errorDelete) 
         {
-            // 23503 = tiene ventas, auditorías u otros registros que lo referencian: se desactiva en vez de borrarse
             if (errorDelete.code === '23503')
             {
                 await this.modificarAprobado(id, false);
@@ -158,4 +157,4 @@ export class UsuariosService {
 
         return data;
     }
-}
+}

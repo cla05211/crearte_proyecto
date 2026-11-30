@@ -13,6 +13,8 @@ export const routes: Routes = [
   { path: "registro", loadComponent: () => import('./pages/registro/registro').then((archivo) => archivo.Registro) },
   { path: "olvido-clave", loadComponent: () => import('./pages/olvido-clave/olvido-clave').then((archivo) => archivo.OlvidoClave) },
   { path: "resetear-clave", loadComponent: () => import('./pages/resetear-clave/resetear-clave').then((archivo) => archivo.ResetearClave) },
+  // Formulario público de consultas (llegan desde Instagram, WhatsApp, TikTok y Facebook con ?origen=...)
+  { path: "consulta", loadComponent: () => import('./pages/consulta/consulta').then((archivo) => archivo.Consulta) },
 
   //  Portal de clientes
   {
@@ -136,6 +138,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/deudores/deudores').then((archivo) => archivo.Deudores),
         canActivate: [PermisosGuard],
         data: { permiso: 'ver_deudores' },
+      },
+      {
+        path: "consultas",
+        loadComponent: () => import('./pages/consultas/consultas').then((archivo) => archivo.Consultas),
+        canActivate: [PermisosGuard],
+        data: { permiso: 'ver_consultas' },
       },
       {
         path: "estadisticas",

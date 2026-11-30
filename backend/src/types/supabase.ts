@@ -377,6 +377,68 @@ export type Database = {
         }
         Relationships: []
       }
+      consultas: {
+        Row: {
+          cantidad_egresados: number | null
+          colegio: string
+          created_at: string
+          id: number
+          id_vendedora: number | null
+          localidad: string
+          modalidad: string | null
+          nivel: string
+          nombre: string
+          nro_wpp: string
+          nro_wpp_digitos: string | null
+          origen: string | null
+          promo: number | null
+          provincia: string
+          zona_sur: boolean
+        }
+        Insert: {
+          cantidad_egresados?: number | null
+          colegio: string
+          created_at?: string
+          id?: never
+          id_vendedora?: number | null
+          localidad: string
+          modalidad?: string | null
+          nivel: string
+          nombre: string
+          nro_wpp: string
+          nro_wpp_digitos?: string | null
+          origen?: string | null
+          promo?: number | null
+          provincia: string
+          zona_sur?: boolean
+        }
+        Update: {
+          cantidad_egresados?: number | null
+          colegio?: string
+          created_at?: string
+          id?: never
+          id_vendedora?: number | null
+          localidad?: string
+          modalidad?: string | null
+          nivel?: string
+          nombre?: string
+          nro_wpp?: string
+          nro_wpp_digitos?: string | null
+          origen?: string | null
+          promo?: number | null
+          provincia?: string
+          zona_sur?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consultas_id_vendedora_fkey"
+            columns: ["id_vendedora"]
+            isOneToOne: false
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contratos: {
         Row: {
           fecha_firma: string | null
@@ -413,6 +475,68 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "pagos_banco"
             referencedColumns: ["id_grupo"]
+          },
+        ]
+      }
+      criterios_vendedoras: {
+        Row: {
+          disponible: boolean
+          id_vendedora: number
+          maximo_consultas: number
+          nro_wpp: string | null
+          puede_consultas_esta_promo: boolean
+          puede_consultas_int_prim: boolean
+          puede_consultas_int_sec: boolean
+          puede_consultas_otros_prim: boolean
+          puede_consultas_otros_sec: boolean
+          puede_consultas_promo_siguiente: boolean
+          puede_consultas_zs_prim: boolean
+          puede_consultas_zs_sec: boolean
+          puede_jardin: boolean
+          puede_mas_60: boolean
+          satelite: boolean
+        }
+        Insert: {
+          disponible?: boolean
+          id_vendedora: number
+          maximo_consultas?: number
+          nro_wpp?: string | null
+          puede_consultas_esta_promo?: boolean
+          puede_consultas_int_prim?: boolean
+          puede_consultas_int_sec?: boolean
+          puede_consultas_otros_prim?: boolean
+          puede_consultas_otros_sec?: boolean
+          puede_consultas_promo_siguiente?: boolean
+          puede_consultas_zs_prim?: boolean
+          puede_consultas_zs_sec?: boolean
+          puede_jardin?: boolean
+          puede_mas_60?: boolean
+          satelite?: boolean
+        }
+        Update: {
+          disponible?: boolean
+          id_vendedora?: number
+          maximo_consultas?: number
+          nro_wpp?: string | null
+          puede_consultas_esta_promo?: boolean
+          puede_consultas_int_prim?: boolean
+          puede_consultas_int_sec?: boolean
+          puede_consultas_otros_prim?: boolean
+          puede_consultas_otros_sec?: boolean
+          puede_consultas_promo_siguiente?: boolean
+          puede_consultas_zs_prim?: boolean
+          puede_consultas_zs_sec?: boolean
+          puede_jardin?: boolean
+          puede_mas_60?: boolean
+          satelite?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "criterios_vendedoras_id_vendedora_fkey"
+            columns: ["id_vendedora"]
+            isOneToOne: true
+            referencedRelation: "usuarios"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1409,6 +1533,25 @@ export type Database = {
           id: number
           individual: boolean
           precio: number
+        }[]
+      }
+      asignar_consulta: {
+        Args: {
+          p_cantidad_egresados: number
+          p_colegio: string
+          p_localidad: string
+          p_modalidad: string
+          p_nivel: string
+          p_nombre: string
+          p_nro_wpp: string
+          p_origen: string
+          p_promo: number
+          p_provincia: string
+          p_zona_sur: boolean
+        }
+        Returns: {
+          id_consulta: number
+          id_vendedora: number
         }[]
       }
       beneficios_tramo_en_fecha: {

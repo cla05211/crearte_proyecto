@@ -1,0 +1,111 @@
+<main class="consultas-page">
+  <section class="ds-container consultas-container">
+    <header class="consultas-header">
+      <div>
+        <span class="ds-eyebrow">Ventas</span>
+        <h1 class="ds-heading-1">Consultas</h1>
+      </div>
+
+      <label class="ds-field search-field">
+        <span class="ds-label">Buscar</span>
+        <input
+          class="ds-input"
+          type="search"
+          placeholder="WhatsApp, n.º de consulta o colegio…"
+          [value]="busquedaInput()"
+          (input)="actualizarBusqueda($any($event.target).value)"
+          (keydown.escape)="limpiarBusqueda()"
+        />
+      </label>
+    </header>
+
+    <div class="consultas-subheader">
+      <h2>
+        @if (buscando()) { Resultados para "{{ busqueda() }}" } @else { Consultas de hoy }
+      </h2>
+      @if (!cargando()) {
+        <span class="ds-badge">{{ filas().length }} {{ filas().length === 1 ? 'consulta' : 'consultas' }}</span>
+      }
+      @if (buscando()) {
+        <button type="button" class="ds-button ds-button--small ds-button--secondary" (click)="limpiarBusqueda()">
+          Ver las de hoy
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="consultas-error" role="alert">{{ error() }}</p>
+    }
+
+    @if (cargando()) {
+      <div class="loading-state" role="status" aria-live="polite">
+        <span class="loading-state__spinner" aria-hidden="true"></span>
+        <div>
+          <h2>{{ buscando() ? 'Buscando' : 'Cargando consultas' }}</h2>
+          <p>Un momento…</p>
+        </div>
+      </div>
+    } @else if (!filas().length) {
+      <div class="empty-state">
+        <div class="empty-state__illustration" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        @if (buscando()) {
+          <h2>No encontramos consultas.</h2>
+          <p>Probá con otro número, el número de consulta o parte del nombre del colegio.</p>
+        } @else {
+          <h2>Todavía no entraron consultas hoy.</h2>
+          <p>Las consultas del formulario van a aparecer acá.</p>
+        }
+      </div>
+    } @else {
+      <div class="ds-table-wrapper consultas-table-wrapper">
+        <table class="ds-table consultas-table">
+          <thead>
+            <tr>
+              <th>N.º</th>
+              <th>Fecha</th>
+              <th>Nombre</th>
+              <th>Colegio</th>
+              <th>Localidad</th>
+              <th>Provincia</th>
+              <th>Modalidad</th>
+              <th>Nivel</th>
+              <th>Egresados</th>
+              <th>Promo</th>
+              <th>WhatsApp</th>
+              <th>Vendedora</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (consulta of filas(); track consulta.id) {
+              <tr>
+                <td data-label="N.º" class="celda-numero">#{{ consulta.id }}</td>
+                <td data-label="Fecha">{{ consulta.created_at | date: (buscando() ? 'dd/MM HH:mm' : 'HH:mm') }}</td>
+                <td data-label="Nombre">{{ consulta.nombre }}</td>
+                <td data-label="Colegio" class="celda-colegio">{{ consulta.colegio }}</td>
+                <td data-label="Localidad">{{ consulta.localidad }}</td>
+                <td data-label="Provincia">{{ consulta.provincia }}</td>
+                <td data-label="Modalidad">{{ consulta.modalidad || '-' }}</td>
+                <td data-label="Nivel">{{ nivelTexto(consulta.nivel) }}</td>
+                <td data-label="Egresados">{{ consulta.cantidad_egresados ?? '-' }}</td>
+                <td data-label="Promo">{{ consulta.promo ?? '-' }}</td>
+                <td data-label="WhatsApp">
+                  <a class="link-wpp" [href]="linkWhatsapp(consulta.nro_wpp)" target="_blank" rel="noopener"
+                     [title]="'Abrir chat con ' + consulta.nombre">{{ consulta.nro_wpp }}</a>
+                </td>
+                <td data-label="Vendedora">
+                  @if (consulta.vendedora) {
+                    {{ consulta.vendedora }}
+                  } @else {
+                    <span class="ds-badge ds-badge--danger">Sin asignar</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

@@ -1,0 +1,138 @@
+<main class="consulta-page">
+  <section class="consulta-card" aria-labelledby="consulta-title">
+    <header class="brand-header">
+      <img class="brand-logo" src="/crearte-logo.png" alt="Crearte, buzos de egresados" />
+    </header>
+
+    @if (!resultado())
+    {
+      <div class="form-panel">
+        <div class="form-heading">
+          <span class="eyebrow">Pedí tu presupuesto</span>
+          <h1 id="consulta-title">Contanos de tu promo</h1>
+          <p>Completá estos datos y un vendedor te pasa de inmediato el presupuesto.</p>
+        </div>
+
+        <form [formGroup]="formulario" class="consulta-form" (ngSubmit)="enviar()" novalidate>
+          <div class="field-group">
+            <label for="nombre">Tu nombre</label>
+            <input id="nombre" type="text" formControlName="nombre" autocomplete="name" placeholder="Ej: Martina Gómez" />
+            @if (errorCampo('nombre'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <div class="field-group">
+            <label for="colegio">Colegio</label>
+            <input id="colegio" type="text" formControlName="colegio" placeholder="Ej: Colegio San Martín" />
+            @if (errorCampo('colegio'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <div class="field-group">
+            <label for="localidad">Localidad</label>
+            <input id="localidad" type="text" formControlName="localidad" placeholder="Ej: Lomas de Zamora" />
+            @if (errorCampo('localidad'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <label class="check-row" for="zona_sur">
+            <input id="zona_sur" type="checkbox" formControlName="zona_sur" />
+            <span>Somos de zona sur</span>
+          </label>
+
+          <div class="field-group">
+            <label for="provincia">Provincia</label>
+            <select id="provincia" formControlName="provincia">
+              <option value="" disabled>Elegí la provincia</option>
+              @for (provincia of provincias; track provincia) { <option [value]="provincia">{{ provincia }}</option> }
+            </select>
+            @if (errorCampo('provincia'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="nivel">Nivel</label>
+              <select id="nivel" formControlName="nivel">
+                <option value="" disabled>Elegí</option>
+                @for (nivel of niveles; track nivel.value) { <option [value]="nivel.value">{{ nivel.label }}</option> }
+              </select>
+              @if (errorCampo('nivel'); as e) { <small class="field-error">{{ e }}</small> }
+            </div>
+
+            <div class="field-group">
+              <label for="promo">Promo</label>
+              <select id="promo" formControlName="promo">
+                <option [ngValue]="null" disabled>Elegí</option>
+                @for (promo of promos; track promo) { <option [ngValue]="promo">{{ promo }}</option> }
+              </select>
+              @if (errorCampo('promo'); as e) { <small class="field-error">{{ e }}</small> }
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="modalidad">Modalidad</label>
+            <select id="modalidad" formControlName="modalidad">
+              <option value="" disabled>Elegí la modalidad</option>
+              @for (modalidad of modalidades; track modalidad) { <option [value]="modalidad">{{ modalidad }}</option> }
+            </select>
+            @if (errorCampo('modalidad'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <div class="field-group">
+            <label for="cantidad_egresados">Cantidad de egresados</label>
+            <input id="cantidad_egresados" type="number" inputmode="numeric" min="1" formControlName="cantidad_egresados" placeholder="Ej: 30" />
+            @if (debajoDelMinimo())
+            {
+              <p class="aviso-minimo" role="alert">
+                Tenemos un mínimo de {{ minimoEgresados }} camperas/buzos. ¡Algunos chicos agregan profes/preceptores para llegar!
+              </p>
+            }
+            @else if (errorCampo('cantidad_egresados'); as e) { <small class="field-error">{{ e }}</small> }
+          </div>
+
+          <div class="field-group">
+            <label for="nro_wpp">Tu WhatsApp</label>
+            <div class="phone-field">
+              <span class="phone-prefix">+54</span>
+              <input id="nro_wpp" type="tel" inputmode="tel" formControlName="nro_wpp" autocomplete="tel-national" placeholder="11 2345-6789" />
+            </div>
+            @if (errorCampo('nro_wpp'); as e) { <small class="field-error">{{ e }}</small> }
+            @else { <small class="field-hint">Código de área + número, sin 0 ni 15.</small> }
+          </div>
+
+          @if (error())
+          {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
+
+          <button class="submit-button" type="submit" [disabled]="enviando() || debajoDelMinimo()">
+            {{ enviando() ? 'Enviando…' : 'Siguiente' }}
+          </button>
+        </form>
+      </div>
+    }
+    @else
+    {
+      <div class="form-panel resultado">
+        @if (resultado()!.vendedora && linkWhatsapp())
+        {
+          <span class="eyebrow">{{ resultado()!.repetida ? '¡Hola de nuevo!' : '¡Listo!' }}</span>
+          <h1 id="consulta-title">
+            @if (resultado()!.repetida) { Seguí hablando con {{ resultado()!.vendedora }} }
+            @else { {{ nombreCliente() }}, te va a atender {{ resultado()!.vendedora }} }
+          </h1>
+          <p>Tocá el botón para escribirle por WhatsApp. El mensaje ya va armado con los datos de tu promo.</p>
+
+          <a class="submit-button whatsapp-button" [href]="linkWhatsapp()" target="_blank" rel="noopener">
+            Escribirle por WhatsApp
+          </a>
+          <p class="codigo">Tu código de consulta es <strong>#{{ resultado()!.id_consulta }}</strong></p>
+        }
+        @else
+        {
+          <span class="eyebrow">¡Recibimos tu consulta!</span>
+          <h1 id="consulta-title">Gracias, {{ nombreCliente() }}</h1>
+          <p>En este momento todas nuestras asesoras están ocupadas. Te vamos a escribir por WhatsApp a la brevedad.</p>
+          <p class="codigo">Tu código de consulta es <strong>#{{ resultado()!.id_consulta }}</strong></p>
+        }
+      </div>
+    }
+  </section>
+</main>

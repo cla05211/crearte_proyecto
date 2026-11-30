@@ -83,6 +83,12 @@
                       </label>
                     </td>
                     <td data-label="Acciones" class="users-table__actions-cell">
+                      @if (usuario.rol === ROL_VENDEDORA) {
+                        <button class="edit-button" type="button" (click)="abrirCriterios(usuario)" [disabled]="cargandoCriterios() === usuario.id" [attr.aria-label]="'Editar criterios de consultas de ' + usuario.nombre + ' ' + usuario.apellido" title="Editar criterios de consultas">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" /></svg>
+                          <span>Editar</span>
+                        </button>
+                      }
                       <button class="delete-button" type="button" (click)="eliminarUsuario(usuario.id)" [attr.aria-label]="'Eliminar a ' + usuario.nombre + ' ' + usuario.apellido" title="Eliminar usuario">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5" /></svg>
                         <span>Eliminar</span>
@@ -97,4 +103,111 @@
       }
     </section>
   </section>
+
+  @if (edicionCriterios(); as edicion) {
+    <div class="modal-backdrop" role="presentation" (click)="cerrarCriterios()">
+      <section class="criterios-modal" role="dialog" aria-modal="true" aria-labelledby="criterios-title" (click)="$event.stopPropagation()">
+        <header class="criterios-modal__header">
+          <div>
+            <span class="ds-eyebrow">{{ edicion.usuario.nombre }} {{ edicion.usuario.apellido }}</span>
+            <h2 id="criterios-title" class="ds-heading-2">Criterios de consultas</h2>
+          </div>
+          <button class="close-button" type="button" [disabled]="guardandoCriterios()" (click)="cerrarCriterios()" aria-label="Cerrar">×</button>
+        </header>
+
+        <form class="criterios-modal__content" (submit)="$event.preventDefault(); guardarCriterios()">
+          <div class="criterios-modal__fields">
+            <label class="ds-field">
+              <span class="ds-label">Número</span>
+              <input class="ds-input" type="text" inputmode="tel" placeholder="5491123456789"
+                [value]="edicion.criterios.nro_wpp ?? ''"
+                (input)="actualizarCriterio('nro_wpp', $any($event.target).value)" />
+            </label>
+
+            <label class="ds-field">
+              <span class="ds-label">Máximo consultas</span>
+              <input class="ds-input" type="number" min="0" step="1"
+                [value]="edicion.criterios.maximo_consultas"
+                (input)="actualizarCriterio('maximo_consultas', $any($event.target).valueAsNumber)" />
+              @if (!maximoConsultasValido()) {
+                <span class="ds-field__error">Ingresá un número entero mayor o igual a 0.</span>
+              }
+            </label>
+          </div>
+
+          <div class="criterios-toggles">
+              <label class="criterio-toggle">
+                <span>Consultas Promo {{ anioActual }}</span>
+                <span class="approval-control">
+                  <input type="checkbox" [checked]="valorBooleano('puede_consultas_esta_promo')" (change)="actualizarCriterio('puede_consultas_esta_promo', $any($event.target).checked)" />
+                  <span class="approval-control__track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="criterio-toggle">
+                <span>Consultas Promo {{ anioSiguiente }}</span>
+                <span class="approval-control">
+                  <input type="checkbox" [checked]="valorBooleano('puede_consultas_promo_siguiente')" (change)="actualizarCriterio('puede_consultas_promo_siguiente', $any($event.target).checked)" />
+                  <span class="approval-control__track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="criterio-toggle">
+                <span>Satélite</span>
+                <span class="approval-control">
+                  <input type="checkbox" [checked]="valorBooleano('satelite')" (change)="actualizarCriterio('satelite', $any($event.target).checked)" />
+                  <span class="approval-control__track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="criterio-toggle">
+                <span>Jardín</span>
+                <span class="approval-control">
+                  <input type="checkbox" [checked]="valorBooleano('puede_jardin')" (change)="actualizarCriterio('puede_jardin', $any($event.target).checked)" />
+                  <span class="approval-control__track" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="criterio-toggle">
+                <span>Grupos de 60 o más</span>
+                <span class="approval-control">
+                  <input type="checkbox" [checked]="valorBooleano('puede_mas_60')" (change)="actualizarCriterio('puede_mas_60', $any($event.target).checked)" />
+                  <span class="approval-control__track" aria-hidden="true"></span>
+                </span>
+              </label>
+          </div>
+
+          <div class="criterios-zonas">
+            @for (zona of zonas; track zona.titulo) {
+              <details class="criterios-zona">
+                <summary>
+                  <span>{{ zona.titulo }}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+                </summary>
+                <div class="criterios-zona__body">
+                  <label class="criterio-toggle">
+                    <span>Primaria</span>
+                    <span class="approval-control">
+                      <input type="checkbox" [checked]="valorBooleano(zona.prim)" (change)="actualizarCriterio(zona.prim, $any($event.target).checked)" />
+                      <span class="approval-control__track" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                  <label class="criterio-toggle">
+                    <span>Secundaria</span>
+                    <span class="approval-control">
+                      <input type="checkbox" [checked]="valorBooleano(zona.sec)" (change)="actualizarCriterio(zona.sec, $any($event.target).checked)" />
+                      <span class="approval-control__track" aria-hidden="true"></span>
+                    </span>
+                  </label>
+                </div>
+              </details>
+            }
+          </div>
+
+          <footer class="criterios-modal__actions">
+            <button type="button" class="ds-button ds-button--secondary" [disabled]="guardandoCriterios()" (click)="cerrarCriterios()">Cancelar</button>
+            <button type="submit" class="ds-button" [disabled]="guardandoCriterios() || !maximoConsultasValido()">
+              {{ guardandoCriterios() ? 'Guardando…' : 'Guardar' }}
+            </button>
+          </footer>
+        </form>
+      </section>
+    </div>
+  }
 </main>

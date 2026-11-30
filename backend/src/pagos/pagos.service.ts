@@ -155,7 +155,6 @@ export class PagosService
         }
     }
 
-    // Mismos filtros que la tabla, así los contadores coinciden con lo que se ve
     async traerResumenPagosBanco(banco: string, filtros: FiltrosPagosBancoDTO = {}): Promise<ResumenPagosBancoDTO>
     {
         const [total, pendientesEnvio, aprobados, rechazados] = await Promise.all([
@@ -179,8 +178,6 @@ export class PagosService
         };
     }
 
-    // Consulta de Cuentas Bancarias con la búsqueda y los filtros aplicados.
-    // soloContar: devuelve solo la cantidad de filas (para los contadores), sin traer los datos.
     private consultaPagosBanco(banco: string, filtros: FiltrosPagosBancoDTO, soloContar: boolean)
     {
         // Una línea por comprobante: la vista junta las filas en que se partió un mismo pago (seña + cuotas)

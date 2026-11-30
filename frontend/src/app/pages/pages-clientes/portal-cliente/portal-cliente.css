@@ -5,31 +5,69 @@
 .inicio-page {
   background: var(--color-primary-100);
   min-height: 100%;
-  padding: clamp(2rem, 5vw, 4.5rem) var(--space-6);
 }
 
-.inicio-container {
-  display: grid;
-  gap: var(--space-8);
+/* Título solo para lectores de pantalla: el saludo visible ya está en la imagen */
+.inicio-titulo-oculto {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
-.inicio-header {
-  display: grid;
-  gap: var(--space-2);
+/* Celular y tablet: la imagen entera como banner y las tarjetas debajo */
+.inicio-portada {
+  display: block;
 }
 
-.inicio-header h1 {
-  margin: 0;
-}
-
-.inicio-header p {
-  margin: 0;
+.inicio-portada img {
+  display: block;
+  height: auto;
+  width: 100%;
 }
 
 .inicio-accesos {
   display: grid;
   gap: var(--space-4);
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  margin: 0 auto;
+  max-width: 80rem;
+  padding: var(--space-8) var(--space-6);
+}
+
+/* Pantallas grandes: la imagen ocupa toda la pantalla (menos la barra superior)
+   y las tarjetas se apoyan abajo, debajo de "Crearte Buzos" */
+@media (min-width: 1200px) {
+  .inicio-page {
+    display: grid;
+    min-height: calc(100dvh - 4.5rem);
+    position: relative;
+  }
+
+  .inicio-portada {
+    inset: 0;
+    overflow: hidden;
+    position: absolute;
+  }
+
+  .inicio-portada img {
+    height: 100%;
+    /* Se recortan los costados si hace falta; el texto queda siempre centrado */
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  .inicio-accesos {
+    align-self: end;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    padding: var(--space-8) clamp(var(--space-6), 4vw, var(--space-12, 3rem)) clamp(var(--space-6), 5vh, var(--space-12, 3rem));
+    position: relative;
+    width: 100%;
+  }
 }
 
 .inicio-acceso {
@@ -108,11 +146,51 @@
 }
 
 @media (max-width: 600px) {
-  .inicio-page {
-    padding: var(--space-8) var(--space-4);
-  }
-
   .inicio-accesos {
     grid-template-columns: 1fr;
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+/* Sobre la imagen las tarjetas son angostas: ícono y flecha arriba, texto abajo a todo el ancho,
+   así los títulos largos (ej. "Presupuesto y Beneficios") no se pisan con la flecha */
+@media (min-width: 1200px) {
+  .inicio-acceso {
+    align-content: start;
+    align-items: start;
+    backdrop-filter: blur(4px);
+    background: rgba(255, 255, 255, 0.94);
+    display: grid;
+    gap: var(--space-3) var(--space-2);
+    grid-template-areas:
+      "icono flecha"
+      "texto texto";
+    grid-template-columns: 1fr auto;
+    padding: var(--space-4) var(--space-5);
+  }
+
+  .inicio-acceso__icono {
+    grid-area: icono;
+    height: 2.5rem;
+    width: 2.5rem;
+  }
+
+  .inicio-acceso__icono svg {
+    height: 1.25rem;
+    width: 1.25rem;
+  }
+
+  .inicio-acceso__flecha {
+    align-self: center;
+    grid-area: flecha;
+  }
+
+  .inicio-acceso__texto {
+    grid-area: texto;
+  }
+
+  .inicio-acceso__texto strong {
+    font-size: var(--font-size-base, 1rem);
+    line-height: 1.25;
   }
 }

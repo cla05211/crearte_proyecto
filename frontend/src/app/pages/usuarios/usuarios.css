@@ -339,6 +339,116 @@
 .empty-state__illustration span:nth-child(2) { background: var(--color-primary-700); height: 2.45rem; }
 .empty-state__illustration span:nth-child(3) { height: 1.8rem; }
 
+
+/* Botón lápiz (editar criterios de vendedora) */
+.edit-button {
+  align-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-primary-600);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  gap: 0.4rem;
+  margin-right: var(--space-1);
+  min-height: 2.35rem;
+  padding: 0 var(--space-2);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+.edit-button:hover { background: var(--color-primary-100); border-color: rgba(105, 4, 70, 0.18); }
+.edit-button:active { transform: translateY(1px); }
+.edit-button:disabled { cursor: wait; opacity: 0.6; }
+.edit-button:focus-visible { box-shadow: var(--focus-ring); outline: 0; }
+.edit-button svg { fill: none; height: 1.15rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; width: 1.15rem; }
+
+/* Modal de criterios */
+.modal-backdrop {
+  align-items: flex-start;
+  background: rgba(45, 17, 35, 0.5);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--space-6);
+  position: fixed;
+  z-index: 10;
+}
+.criterios-modal {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: var(--space-5);
+  margin: auto;
+  max-width: 32rem;
+  padding: var(--space-6);
+  width: 100%;
+}
+.criterios-modal__header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+}
+.criterios-modal__content { display: grid; gap: var(--space-5); }
+.criterios-modal__fields { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; }
+.criterios-modal__actions {
+  align-items: center;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-4);
+  justify-content: flex-end;
+  padding-top: var(--space-4);
+}
+.close-button {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.criterios-toggles { display: grid; gap: var(--space-1); }
+.criterio-toggle {
+  align-items: center;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+}
+.criterio-toggle:hover { background: var(--color-primary-100); }
+
+.criterios-zonas { display: grid; gap: var(--space-2); }
+.criterios-zona {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.criterios-zona summary {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: var(--font-weight-bold);
+  justify-content: space-between;
+  list-style: none;
+  padding: var(--space-3) var(--space-4);
+}
+.criterios-zona summary::-webkit-details-marker { display: none; }
+.criterios-zona summary:hover { background: var(--color-primary-100); }
+.criterios-zona summary:focus-visible { box-shadow: var(--focus-ring); outline: 0; }
+.criterios-zona summary svg { fill: none; height: 1.15rem; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; transition: transform var(--transition-fast); width: 1.15rem; }
+.criterios-zona[open] summary svg { transform: rotate(180deg); }
+.criterios-zona[open] summary { border-bottom: 1px solid var(--color-border); }
+.criterios-zona__body { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-1); }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 680px) {
@@ -360,4 +470,7 @@
   .sector-filter select { width: 100%; }
   .delete-button span { display: none; }
   .delete-button { padding: 0.4rem; }
+  .edit-button span { display: none; }
+  .edit-button { padding: 0.4rem; }
+  .criterios-modal__fields { grid-template-columns: 1fr; }
 }

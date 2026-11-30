@@ -71,12 +71,13 @@ import { NovedadesModule } from './novedades/novedades.module';
 import { AgregadosModule } from './agregados/agregados.module';
 import { GestionEnviosPedidosService } from './gestion-envios-pedidos/gestion-envios-pedidos.service';
 import { GestionEnviosPedidosModule } from './gestion-envios-pedidos/gestion-envios-pedidos.module';
+import { ConsultasModule } from './consultas/consultas.module';
 
 
 @Module({
   imports: [ConfigModule.forRoot({
       isGlobal: true,
-    }), SupabaseModule, AuthModule, UsuariosModule, RolesModule, ClientesPortalModule, PermisosModule, PedidosModule, GestionPedidosModule, ProductosModule, CuotasModule, BeneficiosModule, StorageModule, AuditoriasModule, ProductosPedidoModule, PagosModule, OcrModule, PadreResponsableModule, DocumentosModule, MovimientosCajaModule, GruposModule, AgregadosGlobalesPedidoModule, ClientesAuthModule, PrendasPedidoTallesModule, BeneficiosPedidoModule, MuestrasFisicasModule, ContratosModule, DiseniosModule, ExtrasModule, AlumnoResponsableModule, EstadisticasModule, NovedadesModule, AgregadosModule, GestionEnviosPedidosModule],
+    }), SupabaseModule, AuthModule, UsuariosModule, RolesModule, ClientesPortalModule, PermisosModule, PedidosModule, GestionPedidosModule, ProductosModule, CuotasModule, BeneficiosModule, StorageModule, AuditoriasModule, ProductosPedidoModule, PagosModule, OcrModule, PadreResponsableModule, DocumentosModule, MovimientosCajaModule, GruposModule, AgregadosGlobalesPedidoModule, ClientesAuthModule, PrendasPedidoTallesModule, BeneficiosPedidoModule, MuestrasFisicasModule, ContratosModule, DiseniosModule, ExtrasModule, AlumnoResponsableModule, EstadisticasModule, NovedadesModule, AgregadosModule, GestionEnviosPedidosModule, ConsultasModule],
   controllers: [AppController, RolesController, PedidosController, CuotasController, DocumentosController, MovimientosCajaController, GruposController, MuestrasFisicasController, EstadisticasController, NovedadesController],
   providers: [AppService, RolesService, PermisosService, PedidosService, GestionPedidosService, ColegiosService, GruposService,
      ProductosPedidoService, PadreResponsableService, AlumnoResponsableService, PagosService, CuentaCorrienteService, 
