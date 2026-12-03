@@ -36,6 +36,8 @@ interface FormularioMovimiento {
 const CATEGORIAS_EGRESO = ['Sueldos', 'Proveedores', 'Envíos', 'Envíos Transferencia', 'Alquileres', 'Gastos Oficina', 'Gastos Fábrica', 'Retiro de caja', 'Otros'];
 const CATEGORIAS_INGRESO = ['Ingreso en efectivo', 'Otros'];
 
+const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
 @Component({
   selector: 'app-movimientos-caja',
   imports: [FormsModule, CurrencyPipe, DatePipe],
@@ -94,6 +96,12 @@ export class MovimientosCaja implements OnInit
   readonly modoFormulario = signal<'agregar' | 'editar'>('agregar');
   formularioMovimiento: FormularioMovimiento = this.crearFormularioVacio();
   private movimientoEditando: MovimientoCajaResponseDTO | null = null;
+
+  readonly MESES = MESES;
+  readonly vistaExcel = signal(false);
+  readonly generandoExcel = signal(false);
+  readonly mesExcel = signal(1);
+  readonly anioExcel = signal(new Date().getFullYear());
 
   categoriasFormulario(): string[]
   {
@@ -336,6 +344,61 @@ export class MovimientosCaja implements OnInit
   {
     this.vistaFormulario.set(false);
     this.movimientoEditando = null;
+  }
+
+  abrirExcel(): void
+  {
+    // Por defecto, el mes pasado (el último mes cerrado)
+    const hoy = new Date();
+    const mesPasado = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
+    this.mesExcel.set(mesPasado.getMonth() + 1);
+    this.anioExcel.set(mesPasado.getFullYear());
+    this.vistaExcel.set(true);
+  }
+
+  cerrarExcel(): void
+  {
+    if (this.generandoExcel()) return;
+    this.vistaExcel.set(false);
+  }
+
+  descargarExcel(): void
+  {
+    const mes = Number(this.mesExcel());
+    const anio = Number(this.anioExcel());
+
+    if (!Number.isInteger(anio) || anio < 2000 || anio > 2100)
+    {
+      this.notificaciones.error({ title: 'Año inválido', description: 'Ingresá un año válido.' });
+      return;
+    }
+
+    this.generandoExcel.set(true);
+
+    this.movimientosCajaService.descargarExcelMensual(anio, mes)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (blob) => {
+          this.descargarArchivo(blob, `Movimientos caja ${String(mes).padStart(2, '0')}-${anio}.xlsx`);
+          this.notificaciones.success({ title: 'Excel generado', description: 'El excel se generó y descargó correctamente.' });
+          this.generandoExcel.set(false);
+          this.vistaExcel.set(false);
+        },
+        error: () => {
+          this.notificaciones.error({ title: 'Error al generar excel', description: 'No se pudo generar el archivo de excel.' });
+          this.generandoExcel.set(false);
+        },
+      });
+  }
+
+  private descargarArchivo(blob: Blob, nombreArchivo: string): void
+  {
+    const url = window.URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    enlace.click();
+    window.URL.revokeObjectURL(url);
   }
 
   cambiarTipoFormulario(tipo: TipoMovimiento): void

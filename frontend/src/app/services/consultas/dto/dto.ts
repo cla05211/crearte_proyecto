@@ -29,6 +29,7 @@ export interface ConsultaDTO
 {
     id: number;                 // número de consulta (#482)
     created_at: string;
+    dia_laboral: string;
     origen: OrigenConsulta | null;
     nombre: string;
     colegio: string;
@@ -42,4 +43,10 @@ export interface ConsultaDTO
     zona_sur: boolean;
     id_vendedora: number | null;
     vendedora: string | null;
+}
+
+export interface ConsultasDiaLaboralDTO
+{
+    dia_laboral: string;
+    consultas: ConsultaDTO[];
 }

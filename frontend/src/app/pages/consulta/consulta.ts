@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { ConsultasService } from '../../services/consultas/consultas';
 import { ConsultaAsignadaDTO, OrigenConsulta } from '../../services/consultas/dto/dto';
@@ -35,6 +35,8 @@ export class Consulta
     readonly enviando = signal(false);
     readonly error = signal('');
     readonly resultado = signal<ConsultaAsignadaDTO | null>(null);
+    // Pantalla del mínimo: se muestra si mandan el form con menos de 18 egresados (no se guarda nada)
+    readonly minimoNoAlcanzado = signal(false);
 
     formulario = new FormGroup({
         nombre: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -56,6 +58,22 @@ export class Consulta
         const valor = this.cantidad();
         return valor !== null && valor !== undefined && String(valor) !== '' && Number(valor) < MINIMO_EGRESADOS;
     });
+
+    // Zona sur: solo tiene sentido en provincia de Buenos Aires
+    private readonly provincia = toSignal(this.formulario.controls.provincia.valueChanges, { initialValue: '' });
+    readonly esBuenosAires = computed(() => this.provincia() === 'Buenos Aires');
+
+    constructor()
+    {
+        // Si cambian a otra provincia, se desmarca zona sur para que no viaje marcado sin verse
+        this.formulario.controls.provincia.valueChanges.pipe(takeUntilDestroyed()).subscribe((provincia) =>
+        {
+            if (provincia !== 'Buenos Aires')
+            {
+                this.formulario.controls.zona_sur.setValue(false);
+            }
+        });
+    }
 
     // ?origen=instagram en el link de cada red, para saber por dónde llegó
     private origen(): OrigenConsulta
@@ -85,6 +103,13 @@ export class Consulta
 
     async enviar()
     {
+        if (this.debajoDelMinimo())
+        {
+            this.minimoNoAlcanzado.set(true);
+            window.scrollTo({ top: 0 });
+            return;
+        }
+
         if (this.formulario.invalid)
         {
             this.formulario.markAllAsTouched();
@@ -123,6 +148,13 @@ export class Consulta
         {
             this.enviando.set(false);
         }
+    }
+
+    // Vuelve al formulario con los datos que ya habían cargado
+    volverAlFormulario()
+    {
+        this.minimoNoAlcanzado.set(false);
+        window.scrollTo({ top: 0 });
     }
 
     // Link de WhatsApp a la vendedora, con el mensaje ya escrito (incluye el código de consulta)

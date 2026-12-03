@@ -22,9 +22,9 @@ export class ConsultasController
     @Get('/hoy')
     @UseGuards(AuthGuard, PermisosGuard)
     @RequierePermiso('ver_consultas')
-    async traerConsultasDelDia(@Req() req)
+    async traerConsultasDiasLaborales(@Req() req)
     {
-        return await this.consultasService.traerConsultasDelDia(this.vendedoraAFiltrar(req));
+        return await this.consultasService.traerConsultasDiasLaborales(this.vendedoraAFiltrar(req));
     }
 
     @Get('/buscar')

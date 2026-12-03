@@ -1,14 +1,15 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
 import { InsertarConsultaDto } from './dto/InsertarConsultaDto.dto';
-import { ConsultaResponseDTO } from './dto/ConsultaResponse.dto';
+import { ConsultaResponseDTO, ConsultasDiaLaboralDTO } from './dto/ConsultaResponse.dto';
 import { ConsultaAsignadaResponseDTO } from './dto/ConsultaAsignadaResponse.dto';
-import { hoyArgentina, inicioDiaArgentina } from '../common/fechas';
 import { ModificarVendedora } from './dto/ModficarVendedora.dto';
 
 @Injectable()
 export class ConsultasService 
 {
+    private static readonly DIAS_LABORALES_VISIBLES = 3;
+
     constructor(private sb: SupabaseService){}
 
 
@@ -182,14 +183,26 @@ export class ConsultasService
         return this.ejecutarYFormatear(query);
     }
 
-    async traerConsultasDelDia(idVendedora: number | null): Promise<ConsultaResponseDTO[]>
+    async traerConsultasDiasLaborales(idVendedora: number | null): Promise<ConsultasDiaLaboralDTO[]>
     {
-        const [anio, mes, dia] = hoyArgentina().split('-').map(Number);
+        const { data: dias, error } = await this.sb.supabase
+            .rpc('dias_laborales_recientes', { p_cantidad: ConsultasService.DIAS_LABORALES_VISIBLES });
 
-        const query = this.consultaConVendedora(idVendedora)
-            .gte('created_at', inicioDiaArgentina(anio, mes, dia));
+        if (error)
+        {
+            throw new InternalServerErrorException(error.message);
+        }
 
-        return this.ejecutarYFormatear(query);
+        const listaDias = (dias ?? []) as string[];
+
+        const consultas = await this.ejecutarYFormatear(
+            this.consultaConVendedora(idVendedora).in('dia_laboral', listaDias)
+        );
+
+        return listaDias.map((dia) => ({
+            dia_laboral: dia,
+            consultas: consultas.filter((c) => c.dia_laboral === dia),
+        }));
     }
 
     private consultaConVendedora(idVendedora: number | null)
@@ -214,6 +227,7 @@ export class ConsultasService
         return (data ?? []).map((fila: any) => ({
             id: fila.id,
             created_at: fila.created_at,
+            dia_laboral: fila.dia_laboral,
             origen: fila.origen,
             nombre: fila.nombre,
             colegio: fila.colegio,

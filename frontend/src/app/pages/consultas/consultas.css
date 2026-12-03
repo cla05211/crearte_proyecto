@@ -80,6 +80,30 @@
 
 /* Estados de carga y vacío (mismo estilo que Deudores) */
 .loading-state,
+.dia-laboral {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+}
+
+.dia-laboral__header {
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.dia-laboral__header h3 {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.dia-laboral__vacio {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
 .empty-state {
   align-items: center;
   display: flex;

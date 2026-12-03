@@ -4,7 +4,18 @@
       <img class="brand-logo" src="/crearte-logo.png" alt="Crearte, buzos de egresados" />
     </header>
 
-    @if (!resultado())
+    @if (minimoNoAlcanzado())
+    {
+      <div class="form-panel resultado">
+        <span class="eyebrow">¡Casi!</span>
+        <h1 id="consulta-title">Todavía no llegan al mínimo</h1>
+        <p>Tenemos un mínimo de {{ minimoEgresados }} camperas/buzos. ¡Algunos chicos agregan profes/preceptores para llegar!</p>
+        <p>Si llegan al mínimo pueden volver a completar el formulario y enseguida van a poder hablar con una vendedora.</p>
+
+        <button class="submit-button" type="button" (click)="volverAlFormulario()">Volver al formulario</button>
+      </div>
+    }
+    @else if (!resultado())
     {
       <div class="form-panel">
         <div class="form-heading">
@@ -32,11 +43,6 @@
             @if (errorCampo('localidad'); as e) { <small class="field-error">{{ e }}</small> }
           </div>
 
-          <label class="check-row" for="zona_sur">
-            <input id="zona_sur" type="checkbox" formControlName="zona_sur" />
-            <span>Somos de zona sur</span>
-          </label>
-
           <div class="field-group">
             <label for="provincia">Provincia</label>
             <select id="provincia" formControlName="provincia">
@@ -45,6 +51,14 @@
             </select>
             @if (errorCampo('provincia'); as e) { <small class="field-error">{{ e }}</small> }
           </div>
+
+          @if (esBuenosAires())
+          {
+            <label class="check-row" for="zona_sur">
+              <input id="zona_sur" type="checkbox" formControlName="zona_sur" />
+              <span>Somos de zona sur</span>
+            </label>
+          }
 
           <div class="field-row">
             <div class="field-group">
@@ -102,7 +116,7 @@
             <p class="form-error" role="alert">{{ error() }}</p>
           }
 
-          <button class="submit-button" type="submit" [disabled]="enviando() || debajoDelMinimo()">
+          <button class="submit-button" type="submit" [disabled]="enviando()">
             {{ enviando() ? 'Enviando…' : 'Siguiente' }}
           </button>
         </form>

@@ -24,7 +24,7 @@ export class ProductosPedidoService
 
         const { data, error } = await this.sb.supabase
         .from('productos_pedidos')
-        .insert(pedidosDtos.map(p => ({ ...p, agregados: (p.agregados ?? []) as unknown as Json })))
+        .insert(pedidosDtos.map(p => ({ ...p, agregados: (p.agregados ?? []) as unknown as NonNullable<Json> })))
         .select();
 
         if (error) 

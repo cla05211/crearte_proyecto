@@ -2,6 +2,7 @@ export class ConsultaResponseDTO
 {
     id!: number;                       // también es el código de consulta (#482)
     created_at!: string;
+    dia_laboral!: string;
     origen!: 'whatsapp' | 'instagram' | 'facebook' | 'tiktok' | 'otro' | null;
     nombre!: string;
     colegio!: string;
@@ -15,4 +16,10 @@ export class ConsultaResponseDTO
     zona_sur!: boolean;
     id_vendedora!: number | null;      // null = no había ninguna vendedora disponible
     vendedora!: string | null;         // nombre y apellido de la vendedora asignada
+}
+
+export class ConsultasDiaLaboralDTO
+{
+    dia_laboral!: string;
+    consultas!: ConsultaResponseDTO[];
 }

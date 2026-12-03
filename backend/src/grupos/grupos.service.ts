@@ -12,6 +12,8 @@ import { ESTADO_PEDIDO_EN_PRODUCCION, ESTADO_PEDIDO_FRENADO } from '../pedidos/p
 import { traerTodasLasFilas } from '../common/traer-todas-las-filas';
 import { calcularSeniaTotal } from '../pagos/estadoSeña.util';
 
+const PORCENTAJE_MINIMO_PAGADO = 0.6;
+
 @Injectable()
 export class GruposService 
 {
@@ -242,7 +244,8 @@ export class GruposService
         .from("grupos")
         .select(`id, created_at, colegios(nombre),
             pedidos!inner(id, estado_general, nro_fabrica, senia_total, con_senia,
-                cuotasVencidas:cuotas(importe,monto_cubierto,fecha_vencimiento,estado),
+                cuotasVencidas:cuotas(numero,importe,monto_cubierto,fecha_vencimiento,estado),
+                todasLasCuotas:cuotas(numero),
                 productos_pedidos(valor_senia,cantidad),
                 pagos(monto,motivo)),
             padres_responsables(nombre,apellido,telefono,principal)`)
@@ -267,6 +270,14 @@ export class GruposService
             const deudaSenia = seniaEsPrimeraCuota ? this.calcularDeudaSenia(pedido.productos_pedidos, pedido.pagos, pedido.senia_total) : 0;
 
             if (cuotasVencidas.length === 0 && deudaSenia === 0)
+            {
+                continue;
+            }
+
+            const totalSenia = seniaEsPrimeraCuota ? calcularSeniaTotal(pedido.senia_total, pedido.productos_pedidos) : 0;
+            const fechaVenta = this.fechaArgentina(new Date(g.created_at + 'Z'));
+
+            if (this.estaPerdonado(cuotasVencidas, deudaSenia, totalSenia, pedido.todasLasCuotas, fechaVenta, fechaHoy))
             {
                 continue;
             }
@@ -306,6 +317,41 @@ export class GruposService
         const deuda = Math.round((totalSenia - seniaPagada) * 100) / 100;
 
         return deuda > 0 ? deuda : 0;
+    }
+
+    private estaPerdonado(
+        cuotasVencidas: { numero: number | null, importe: number | null, monto_cubierto: number | null, fecha_vencimiento: string | null }[],
+        deudaSenia: number,
+        totalSenia: number,
+        todasLasCuotas: { numero: number | null }[],
+        fechaVenta: string,
+        fechaHoy: string): boolean
+    {
+        const cantidadDeudas = cuotasVencidas.length + (deudaSenia > 0 ? 1 : 0);
+        if (cantidadDeudas !== 1) return false;
+
+        const deuda = deudaSenia > 0
+            ? { numero: 0, importe: totalSenia, pagado: totalSenia - deudaSenia, vencimiento: fechaVenta }
+            : {
+                numero: cuotasVencidas[0].numero ?? 0,
+                importe: cuotasVencidas[0].importe ?? 0,
+                pagado: cuotasVencidas[0].monto_cubierto ?? 0,
+                vencimiento: String(cuotasVencidas[0].fecha_vencimiento).slice(0, 10)
+              };
+
+        if (deuda.importe <= 0 || deuda.pagado < deuda.importe * PORCENTAJE_MINIMO_PAGADO) return false;
+
+        const hayCuotaSiguiente = todasLasCuotas.some(c => (c.numero ?? 0) > deuda.numero);
+        if (hayCuotaSiguiente) return true;
+
+        return fechaHoy <= this.sumarUnMes(deuda.vencimiento);
+    }
+
+    private sumarUnMes(fecha: string): string
+    {
+        const [anio, mes, dia] = fecha.split('-').map(Number);
+        const ultimoDiaMesSiguiente = new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate();
+        return new Date(Date.UTC(anio, mes, Math.min(dia, ultimoDiaMesSiguiente))).toISOString().slice(0, 10);
     }
 
     private calcularDiasAtraso(fechaHoy:string, cuotas:{estado:string|null,fecha_vencimiento:string|null}[])

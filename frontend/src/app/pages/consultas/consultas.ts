@@ -1,16 +1,18 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { ConsultasService } from '../../services/consultas/consultas';
-import { ConsultaDTO } from '../../services/consultas/dto/dto';
+import { ConsultaDTO, ConsultasDiaLaboralDTO } from '../../services/consultas/dto/dto';
 import { NIVELES } from '../../utils/opciones-colegio';
 import { soloDigitos } from '../../utils/telefono';
 
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
 @Component({
   selector: 'app-consultas',
-  imports: [DatePipe],
+  imports: [DatePipe, NgTemplateOutlet],
   templateUrl: './consultas.html',
   styleUrl: './consultas.css',
 })
@@ -19,7 +21,7 @@ export class Consultas
   private readonly consultasService = inject(ConsultasService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly consultasHoy = signal<ConsultaDTO[]>([]);
+  readonly diasLaborales = signal<ConsultasDiaLaboralDTO[]>([]);
   readonly resultados = signal<ConsultaDTO[]>([]);
   readonly busquedaInput = signal('');
   readonly busqueda = signal('');           // la búsqueda ya "asentada" (después del debounce)
@@ -30,7 +32,11 @@ export class Consultas
 
   // Si hay algo buscado se muestran los resultados; si no, las de hoy
   readonly buscando = computed(() => this.busqueda().length > 0);
-  readonly filas = computed(() => (this.buscando() ? this.resultados() : this.consultasHoy()));
+  readonly cantidad = computed(() =>
+    this.buscando()
+      ? this.resultados().length
+      : this.diasLaborales().reduce((total, dia) => total + dia.consultas.length, 0)
+  );
 
   constructor()
   {
@@ -73,17 +79,17 @@ export class Consultas
   private cargarHoy()
   {
     this.cargando.set(true);
-    this.consultasService.traerConsultasDelDia()
+    this.consultasService.traerConsultasDiasLaborales()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (consultas) =>
+        next: (dias) =>
         {
-          this.consultasHoy.set(consultas);
+          this.diasLaborales.set(dias);
           this.cargando.set(false);
         },
         error: (err) =>
         {
-          this.error.set(err?.error?.message ?? 'No se pudieron cargar las consultas de hoy.');
+          this.error.set(err?.error?.message ?? 'No se pudieron cargar las consultas.');
           this.cargando.set(false);
         },
       });
@@ -98,6 +104,14 @@ export class Consultas
   limpiarBusqueda()
   {
     this.actualizarBusqueda('');
+  }
+
+  tituloDiaLaboral(dia: string, indice: number): string
+  {
+    const [anio, mes, diaMes] = dia.split('-').map(Number);
+    const fecha = new Date(anio, mes - 1, diaMes);
+    const texto = `${DIAS_SEMANA[fecha.getDay()]} ${diaMes}/${mes}`;
+    return indice === 0 ? `${texto} · en curso` : texto;
   }
 
   nivelTexto(nivel: string): string

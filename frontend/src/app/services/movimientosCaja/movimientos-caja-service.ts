@@ -49,6 +49,11 @@ export class MovimientosCajaService
     return this.http.get<number>(`${environment.apiUrl}/movimientos-caja/egresos`);
   }
 
+  descargarExcelMensual(anio:number, mes:number): Observable<Blob>
+  {
+    return this.http.get(`${environment.apiUrl}/movimientos-caja/excel`, { params: { anio, mes }, responseType: 'blob' });
+  }
+
   modificarMovimiento(id:number, nuevoMovimiento: MovimientoCajaDTO)
   {
     return this.http.patch(`${environment.apiUrl}/movimientos-caja/${id}`, nuevoMovimiento);

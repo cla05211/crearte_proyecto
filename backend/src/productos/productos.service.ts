@@ -366,7 +366,7 @@ export class ProductosService
             con_senia: conSenia,
             activo: true,
             // Los beneficios no dependen del plan: se copian de las filas que ya tiene el producto en ese tramo
-            beneficios: (beneficiosExistentes.get(`${idProducto}-${desde}-${hasta}`) ?? []) as unknown as Json,
+            beneficios: (beneficiosExistentes.get(`${idProducto}-${desde}-${hasta}`) ?? []) as unknown as NonNullable<Json>,
         });
 
         const porTramos = (idProducto: number, cuotas: number[], senias: (number | undefined)[]) => [

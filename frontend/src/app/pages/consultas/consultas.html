@@ -21,14 +21,14 @@
 
     <div class="consultas-subheader">
       <h2>
-        @if (buscando()) { Resultados para "{{ busqueda() }}" } @else { Consultas de hoy }
+        @if (buscando()) { Resultados para "{{ busqueda() }}" } @else { Últimos 3 días laborales }
       </h2>
       @if (!cargando()) {
-        <span class="ds-badge">{{ filas().length }} {{ filas().length === 1 ? 'consulta' : 'consultas' }}</span>
+        <span class="ds-badge">{{ cantidad() }} {{ cantidad() === 1 ? 'consulta' : 'consultas' }}</span>
       }
       @if (buscando()) {
         <button type="button" class="ds-button ds-button--small ds-button--secondary" (click)="limpiarBusqueda()">
-          Ver las de hoy
+          Ver las recientes
         </button>
       }
     </div>
@@ -45,20 +45,35 @@
           <p>Un momento…</p>
         </div>
       </div>
-    } @else if (!filas().length) {
-      <div class="empty-state">
-        <div class="empty-state__illustration" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </div>
-        @if (buscando()) {
+    } @else if (buscando()) {
+      @if (!resultados().length) {
+        <div class="empty-state">
+          <div class="empty-state__illustration" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
           <h2>No encontramos consultas.</h2>
           <p>Probá con otro número, el número de consulta o parte del nombre del colegio.</p>
-        } @else {
-          <h2>Todavía no entraron consultas hoy.</h2>
-          <p>Las consultas del formulario van a aparecer acá.</p>
-        }
-      </div>
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="tablaConsultas" [ngTemplateOutletContext]="{ $implicit: resultados() }" />
+      }
     } @else {
+      @for (dia of diasLaborales(); track dia.dia_laboral; let i = $index) {
+        <section class="dia-laboral" [attr.aria-label]="tituloDiaLaboral(dia.dia_laboral, i)">
+          <header class="dia-laboral__header">
+            <h3>{{ tituloDiaLaboral(dia.dia_laboral, i) }}</h3>
+            <span class="ds-badge">{{ dia.consultas.length }} {{ dia.consultas.length === 1 ? 'consulta' : 'consultas' }}</span>
+          </header>
+          @if (dia.consultas.length) {
+            <ng-container [ngTemplateOutlet]="tablaConsultas" [ngTemplateOutletContext]="{ $implicit: dia.consultas }" />
+          } @else {
+            <p class="dia-laboral__vacio">No entraron consultas este día.</p>
+          }
+        </section>
+      }
+    }
+
+    <ng-template #tablaConsultas let-filas>
       <div class="ds-table-wrapper consultas-table-wrapper">
         <table class="ds-table consultas-table">
           <thead>
@@ -78,10 +93,10 @@
             </tr>
           </thead>
           <tbody>
-            @for (consulta of filas(); track consulta.id) {
+            @for (consulta of filas; track consulta.id) {
               <tr>
                 <td data-label="N.º" class="celda-numero">#{{ consulta.id }}</td>
-                <td data-label="Fecha">{{ consulta.created_at | date: (buscando() ? 'dd/MM HH:mm' : 'HH:mm') }}</td>
+                <td data-label="Fecha">{{ consulta.created_at | date: 'dd/MM HH:mm' }}</td>
                 <td data-label="Nombre">{{ consulta.nombre }}</td>
                 <td data-label="Colegio" class="celda-colegio">{{ consulta.colegio }}</td>
                 <td data-label="Localidad">{{ consulta.localidad }}</td>
@@ -106,6 +121,6 @@
           </tbody>
         </table>
       </div>
-    }
+    </ng-template>
   </section>
 </main>

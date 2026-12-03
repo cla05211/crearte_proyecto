@@ -8,9 +8,10 @@ import { MovimientosCajaService } from '../movimientos-caja/movimientos-caja.ser
 import { PedidosService } from '../pedidos/pedidos.service';
 import { PermisosService } from '../permisos/permisos.service';
 import { UsuariosService } from '../usuarios/usuarios.service';
+import { ReportesModule } from '../reportes/reportes.module';
 
 @Module({
-  imports: [SupabaseModule, StorageModule],
+  imports: [SupabaseModule, StorageModule, ReportesModule],
   controllers: [GestionEnviosPedidosController],
   providers: [GestionEnviosPedidosService, DocumentosService, MovimientosCajaService, PedidosService, PermisosService, UsuariosService],
 })

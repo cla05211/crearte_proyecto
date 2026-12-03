@@ -12,7 +12,9 @@ const FORMATOS_NUMERICOS: Record<string, string> = {
 export class ExcelService
 {
 
-    async generarExcel(nombreHoja: string, columnas: ColumnaExcelDTO[], filas: Record<string, any>[]): Promise<Buffer>
+    // filasResumen (opcional): van al final, después de una fila vacía y en negrita (ej. totales).
+    // Quedan fuera del autofiltro porque la fila vacía corta el rango.
+    async generarExcel(nombreHoja: string, columnas: ColumnaExcelDTO[], filas: Record<string, any>[], filasResumen: Record<string, any>[] = []): Promise<Buffer>
     {
         if (!columnas || columnas.length === 0)
         {
@@ -50,6 +52,15 @@ export class ExcelService
             from: { row: 1, column: 1 },
             to: { row: 1, column: columnas.length },
         };
+ 
+        if (filasResumen.length > 0)
+        {
+            hoja.addRow([]);
+            filasResumen.forEach(fila => {
+                const filaAgregada = hoja.addRow(fila);
+                filaAgregada.font = { bold: true };
+            });
+        }
  
         hoja.eachRow(fila => {
             fila.eachCell(celda => {

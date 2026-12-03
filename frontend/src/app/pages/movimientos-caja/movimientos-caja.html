@@ -17,7 +17,10 @@
           }
         </p>
       </div>
-      <button type="button" class="ds-button" (click)="abrirFormulario()">Agregar movimiento</button>
+      <div class="caja-header__acciones">
+        <button type="button" class="ds-button ds-button--secondary" (click)="abrirExcel()">Descargar excel</button>
+        <button type="button" class="ds-button" (click)="abrirFormulario()">Agregar movimiento</button>
+      </div>
     </header>
 
     <div class="caja-toolbar">
@@ -162,6 +165,45 @@
       }
     </section>
   </section>
+
+  @if (vistaExcel()) {
+    <div class="modal-backdrop" role="presentation">
+      <section class="caja-modal" role="dialog" aria-modal="true" aria-labelledby="excel-caja-title">
+        <header class="caja-modal__header">
+          <div>
+            <span class="ds-eyebrow">Caja</span>
+            <h2 id="excel-caja-title" class="ds-heading-2">Descargar excel</h2>
+          </div>
+          <button class="close-button" type="button" (click)="cerrarExcel()" aria-label="Cerrar">×</button>
+        </header>
+
+        <div class="caja-modal__content">
+          <p class="ds-text-muted">Movimientos del mes con saldo anterior, saldo acumulado y totales.</p>
+
+          <label class="ds-field">
+            <span class="ds-label">Mes</span>
+            <select class="ds-select" [ngModel]="mesExcel()" (ngModelChange)="mesExcel.set(+$event)">
+              @for (nombreMes of MESES; track nombreMes; let i = $index) {
+                <option [ngValue]="i + 1">{{ nombreMes }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="ds-field">
+            <span class="ds-label">Año</span>
+            <input class="ds-input" type="number" min="2000" max="2100" step="1" [ngModel]="anioExcel()" (ngModelChange)="anioExcel.set(+$event)" />
+          </label>
+        </div>
+
+        <footer class="wizard-actions">
+          <button type="button" class="ds-button ds-button--secondary" [disabled]="generandoExcel()" (click)="cerrarExcel()">Cancelar</button>
+          <button type="button" class="ds-button" [disabled]="generandoExcel()" (click)="descargarExcel()">
+            {{ generandoExcel() ? 'Generando…' : 'Descargar' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
 
   @if (vistaFormulario()) {
     <div class="modal-backdrop" role="presentation">
