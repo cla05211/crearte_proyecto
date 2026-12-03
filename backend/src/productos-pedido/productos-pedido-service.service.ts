@@ -122,6 +122,7 @@ export class ProductosPedidoService
             descripcion: p.descripcion,
             valor_senia: p.valor_senia,
             valor_cuota: p.valor_cuota,
+            precio_manual: p.precio_manual === null ? null : Number(p.precio_manual),
             cantidad: p.cantidad,
             agregados: (p.agregados ?? []) as unknown as AgregadoProductoPedidoDTO[],
             nombreProductoOriginal: p.productos.nombre,

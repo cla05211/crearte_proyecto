@@ -26,10 +26,11 @@ export class ProductosService
     }
 
     // idGrupo: precios vigentes a la fecha de venta de ese grupo (presupuesto). Sin él, catálogo actual (ventas).
-    obtenerAgregados(idGrupo?: number): Observable<AgregadoDBDTO[]>
+    obtenerAgregados(idGrupo?: number, fecha?: string): Observable<AgregadoDBDTO[]>
     {
-        const params: Record<string, number> = {};
+        const params: Record<string, number | string> = {};
         if (idGrupo) params['idGrupo'] = idGrupo;
+        if (fecha) params['fecha'] = fecha;
         return this.http.get<AgregadoDBDTO[]>(`${environment.apiUrl}/productos/agregados`, { params });
     }   
 
@@ -67,10 +68,11 @@ export class ProductosService
 
     // conSenia distingue dos planes con la misma cantidad de cuotas (con y sin seña)
     // idGrupo: precios vigentes a la fecha de venta de ese grupo (presupuesto). Sin él, catálogo actual (ventas).
-    obtenerPrecioBeneficioProducto(producto: number, cuotas:number, cantidad:number, conSenia: boolean, idGrupo?: number)
+    obtenerPrecioBeneficioProducto(producto: number, cuotas:number, cantidad:number, conSenia: boolean, idGrupo?: number, fecha?: string)
     {
-        const params: Record<string, number | boolean> = { idProducto: producto, cantidad: cantidad, cuotas: cuotas, conSenia: conSenia };
+        const params: Record<string, number | boolean | string> = { idProducto: producto, cantidad: cantidad, cuotas: cuotas, conSenia: conSenia };
         if (idGrupo) params['idGrupo'] = idGrupo;
+        if (fecha) params['fecha'] = fecha;
         return this.http.get<PreciosBeneficiosResponseDTO>(`${environment.apiUrl}/productos/precio-beneficio`, { params });
     }
 

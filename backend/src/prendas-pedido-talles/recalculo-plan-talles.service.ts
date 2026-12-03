@@ -56,8 +56,12 @@ export class RecalculoPlanTallesService
         {
             const cantidadTramo = productosFinalesTotales.find(p => p.idProducto === producto.idProducto)?.cantidadPedida ?? producto.cantidadPedida;
             // con_senia distingue planes con la misma cantidad de cuotas (con y sin seña)
-            const precios = await this.productosService.obtenerPreciosId(producto.idProducto, nroCuotas, Math.max(cantidadTramo, producto.cantidadPedida), fechaVenta, presupuesto.pedido.con_senia);
             const anterior = presupuesto.productosPedido.find(p => p.id_producto_original === producto.idProducto);
+            // Precio cargado a mano (venta/presupuesto): se respeta, solo cambian cantidades/beneficios
+            const precioManual = anterior?.precio_manual ?? null;
+            const precios = precioManual === null
+                ? await this.productosService.obtenerPreciosId(producto.idProducto, nroCuotas, Math.max(cantidadTramo, producto.cantidadPedida), fechaVenta, presupuesto.pedido.con_senia)
+                : null;
             const descripcion = anterior?.descripcion ?? producto.nombreProducto;
 
             // Agregados individuales con el precio que se cobró. Los pedidos viejos solo los tienen en la descripción
@@ -75,8 +79,12 @@ export class RecalculoPlanTallesService
                 id_pedido: idPedido,
                 id_producto_original: producto.idProducto,
                 descripcion,
-                valor_senia: Number(precios!.valor_senia) + (conSenia ? 0 : parteAgregados),
-                valor_cuota: Number(precios!.valor_cuota) + parteAgregados,
+                // Con precio manual la seña queda como estaba guardada (ya incluye su parte de agregados)
+                valor_senia: precioManual !== null
+                    ? Number(anterior!.valor_senia)
+                    : Number(precios!.valor_senia) + (conSenia ? 0 : parteAgregados),
+                valor_cuota: (precioManual ?? Number(precios!.valor_cuota)) + parteAgregados,
+                precio_manual: precioManual,
                 cantidad: producto.cantidadPedida,
                 agregados,
             };

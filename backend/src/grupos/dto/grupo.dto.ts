@@ -6,4 +6,5 @@ export class GrupoDTO
     nivel!: string | null;
     promo!: number | null;
     cantidad_egresados!: number | null;
+    fecha_venta?: string;
 }

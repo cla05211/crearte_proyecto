@@ -8,7 +8,7 @@ import { EstadisticasBancosDTO } from './dto/estadisticasBancos.dto';
 import { EstadisticasCobranzasDTO } from './dto/estadisticasCobranzas.dto';
 import { traerTodasLasFilas } from '../common/traer-todas-las-filas';
 import { sumarEnBase } from '../common/sumar-en-base';
-import { anioOActual, hoyArgentina, inicioDiaArgentina } from '../common/fechas';
+import { anioOActual } from '../common/fechas';
 import { calcularSeniaTotal } from '../pagos/estadoSeña.util';
 
 @Injectable()
@@ -19,21 +19,21 @@ export class EstadisticasService {
     async obtenerEstadisticasVentas(anioPedido?: number): Promise<EstadisticasVentasDTO[]>
     {
         const anio = anioOActual(anioPedido);
-        const desde = inicioDiaArgentina(anio, 1, 1);
-        const hasta = inicioDiaArgentina(anio + 1, 1, 1);
+        const desde = `${anio}-01-01`;
+        const hasta = `${anio + 1}-01-01`;
 
         // De a bloques: con más de 1000 colegios en el año, una sola consulta cortaría en silencio
         const data = await traerTodasLasFilas((rangoDesde, rangoHasta) => this.sb.supabase
         .from("grupos")
         .select(`
-            id,created_at,nivel,promo,
+            id,fecha_venta,nivel,promo,
             colegios(nombre,localidad,provincia),
             pedidos!inner(estado_general,motivo_cancelacion,
             usuarios(nombre),
             productos_pedidos(id_producto_original,cantidad)
             )
         `)
-        .or(`and(created_at.gte.${desde},created_at.lt.${hasta}),promo.in.(${anio},${anio + 1})`)
+        .or(`and(fecha_venta.gte.${desde},fecha_venta.lt.${hasta}),promo.in.(${anio},${anio + 1})`)
         .order('id')
         .range(rangoDesde, rangoHasta))
         .catch((error: Error) => { throw new BadRequestException(error.message); });
@@ -41,7 +41,7 @@ export class EstadisticasService {
         const datos: EstadisticasVentasDTO[] = data.map(g => (
         {
             idGrupo: g.id,
-            fechaVenta: g.created_at ?? '',
+            fechaVenta: g.fecha_venta,
             promo:g.promo,
             vendedora: g.pedidos[0].usuarios?.nombre ?? 'Sin asignar',
             colegio: g.colegios.nombre,
@@ -72,14 +72,14 @@ export class EstadisticasService {
         const data = await traerTodasLasFilas((rangoDesde, rangoHasta) => this.sb.supabase
         .from("grupos")
         .select(`
-            created_at,
+            fecha_venta,
             pedidos!inner(estado_general,
                 productos_pedidos(id_producto_original,cantidad),
                 banderas_pedido(origen,enviado_produccion)
             )
         `)
-        .gte('created_at', inicioDiaArgentina(anio, 1, 1))
-        .lt('created_at', inicioDiaArgentina(anio + 1, 1, 1))
+        .gte('fecha_venta', `${anio}-01-01`)
+        .lt('fecha_venta', `${anio + 1}-01-01`)
         // Los cancelados no cuentan como vendidos (con !inner, el grupo queda afuera)
         .or(`estado_general.is.null,estado_general.neq.${ESTADO_PEDIDO_CANCELADO}`, { referencedTable: 'pedidos' })
         .order('id')
@@ -93,7 +93,7 @@ export class EstadisticasService {
             const productos = enProduccion ? pedido.productos_pedidos : [];
 
             return {
-                fechaVenta: g.created_at ?? '',
+                fechaVenta: g.fecha_venta,
                 enviadoProduccion: enProduccion,
                 prendas: {
                     buzos: this.sumarCantidades(productos, IDS_PRENDA.buzos),
@@ -130,7 +130,7 @@ export class EstadisticasService {
         const { data, error } = await this.sb.supabase
         .from("grupos")
         .select(`
-            created_at,
+            fecha_venta,
             pedidos!inner(estado_general,senia_total,
                 productos_pedidos(valor_senia,cantidad),
                 cuotas(importe,monto_cubierto,fecha_vencimiento,estado),
@@ -146,11 +146,9 @@ export class EstadisticasService {
         const datos: EstadisticasCobranzasDTO[] = data.map(g =>
         {
             const pedido = g.pedidos[0];
-            const fechaVenta = g.created_at ?? '';
-            // Día de la venta en Argentina (created_at está en UTC: una venta del 31/12 a la noche caía en el año siguiente)
-            const diaVentaAR = g.created_at ? hoyArgentina(new Date(`${g.created_at}Z`)) : '';
+            const fechaVenta = g.fecha_venta;
             const cancelado = pedido.estado_general === ESTADO_PEDIDO_CANCELADO;
-            const vendidoEsteAnio = diaVentaAR.startsWith(`${anio}-`);
+            const vendidoEsteAnio = fechaVenta.startsWith(`${anio}-`);
 
             const deudaPorMes: number[] = new Array(12).fill(0);
             let deudaAnterior = 0;
@@ -161,7 +159,7 @@ export class EstadisticasService {
                 // La seña se paga el día de la venta: si falta, se cuenta en el mes en que se vendió
                 const deudaSenia = this.calcularDeudaSenia(pedido.senia_total, pedido.productos_pedidos, pedido.pagos);
                 const deudas = [
-                    { fecha: diaVentaAR, monto: deudaSenia },
+                    { fecha: fechaVenta, monto: deudaSenia },
                     ...pedido.cuotas.map(c => ({ fecha: c.fecha_vencimiento ?? '', monto: this.calcularDeudaCuota(c) })),
                 ];
 

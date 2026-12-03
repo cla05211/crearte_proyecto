@@ -639,6 +639,7 @@ export type Database = {
         Row: {
           cantidad_egresados: number | null
           created_at: string | null
+          fecha_venta: string
           id: number
           id_colegio: number
           nivel: string | null
@@ -650,6 +651,7 @@ export type Database = {
         Insert: {
           cantidad_egresados?: number | null
           created_at?: string | null
+          fecha_venta?: string
           id?: number
           id_colegio: number
           nivel?: string | null
@@ -660,6 +662,7 @@ export type Database = {
         Update: {
           cantidad_egresados?: number | null
           created_at?: string | null
+          fecha_venta?: string
           id?: number
           id_colegio?: number
           nivel?: string | null
@@ -1341,6 +1344,7 @@ export type Database = {
           id: number
           id_pedido: number
           id_producto_original: number
+          precio_manual: number | null
           valor_cuota: number
           valor_senia: number
         }
@@ -1352,6 +1356,7 @@ export type Database = {
           id?: number
           id_pedido: number
           id_producto_original: number
+          precio_manual?: number | null
           valor_cuota: number
           valor_senia: number
         }
@@ -1362,6 +1367,7 @@ export type Database = {
           id?: number
           id_pedido?: number
           id_producto_original?: number
+          precio_manual?: number | null
           valor_cuota?: number
           valor_senia?: number
         }

@@ -11,6 +11,7 @@ import { ESTADO_PEDIDO_EN_PRODUCCION, ESTADO_PEDIDO_FRENADO } from '../pedidos/p
 
 import { traerTodasLasFilas } from '../common/traer-todas-las-filas';
 import { calcularSeniaTotal } from '../pagos/estadoSeña.util';
+import { primerDiaMes } from '../common/fechas';
 
 const PORCENTAJE_MINIMO_PAGADO = 0.6;
 
@@ -52,7 +53,8 @@ export class GruposService
         const query = this.consultaGruposClientes(false, esFabrica, busqueda, mes, anio);
 
         const { data, error } = await query
-        .order('created_at', { ascending: false })
+        .order('fecha_venta', { ascending: false })
+        .order('id', { ascending: false })
         .range(rangoDesde, rangoHasta);
 
         if (error) 
@@ -72,7 +74,7 @@ export class GruposService
                 contacto:grupo.padres_responsables.filter(p=> p.principal == true)[0].telefono!,
                 orientacion: grupo.orientacion!,
                 turno: grupo.turno!,
-                fechaVenta: grupo.created_at!,
+                fechaVenta: grupo.fecha_venta,
                 estadoPedido: grupo.pedidos[0].estado_general,
             }))
         return gruposClientes;
@@ -96,7 +98,7 @@ export class GruposService
         let query = this.sb.supabase
         .from("grupos")
         .select(
-            `id,nivel,orientacion,turno,created_at,colegios!inner (nombre, localidad, provincia, zona_sur),padres_responsables!inner (nombre, apellido, telefono, principal), pedidos!inner(nro_fabrica, estado_general)`,
+            `id,nivel,orientacion,turno,fecha_venta,colegios!inner (nombre, localidad, provincia, zona_sur),padres_responsables!inner (nombre, apellido, telefono, principal), pedidos!inner(nro_fabrica, estado_general)`,
             soloContar ? { count: 'exact', head: true } : undefined,
         )
         .eq('padres_responsables.principal', true)
@@ -115,19 +117,12 @@ export class GruposService
 
         if (anio && !busqueda)
         {
-            const desde = mes ? this.inicioMesArgentina(anio, mes) : this.inicioMesArgentina(anio, 1);
-            const hasta = mes
-                ? (mes === 12 ? this.inicioMesArgentina(anio + 1, 1) : this.inicioMesArgentina(anio, mes + 1))
-                : this.inicioMesArgentina(anio + 1, 1);
-            query = query.gte('created_at', desde).lt('created_at', hasta);
+            const desde = primerDiaMes(anio, mes ?? 1);
+            const hasta = mes && mes < 12 ? primerDiaMes(anio, mes + 1) : primerDiaMes(anio + 1, 1);
+            query = query.gte('fecha_venta', desde).lt('fecha_venta', hasta);
         }
 
         return query;
-    }
-
-    private inicioMesArgentina(anio: number, mes: number): string
-    {
-        return `${anio}-${String(mes).padStart(2, '0')}-01T00:00:00-03:00`;
     }
 
     async traerCantidadEgresados(idGrupo: number)
@@ -191,7 +186,7 @@ export class GruposService
             padresResponsables,
             alumnosResponsables,
             usuario: cliente?.usuario.trim() ?? null,
-            fechaVenta: grupo.created_at!,
+            fechaVenta: grupo.fecha_venta,
             vendedora: grupo.pedidos[0]!.vendedora?.nombre!
         };
 
@@ -242,7 +237,7 @@ export class GruposService
 
         const data = await traerTodasLasFilas((desde, hasta) => this.sb.supabase
         .from("grupos")
-        .select(`id, created_at, colegios(nombre),
+        .select(`id, fecha_venta, colegios(nombre),
             pedidos!inner(id, estado_general, nro_fabrica, senia_total, con_senia,
                 cuotasVencidas:cuotas(numero,importe,monto_cubierto,fecha_vencimiento,estado),
                 todasLasCuotas:cuotas(numero),
@@ -275,7 +270,7 @@ export class GruposService
             }
 
             const totalSenia = seniaEsPrimeraCuota ? calcularSeniaTotal(pedido.senia_total, pedido.productos_pedidos) : 0;
-            const fechaVenta = this.fechaArgentina(new Date(g.created_at + 'Z'));
+            const fechaVenta = g.fecha_venta;
 
             if (this.estaPerdonado(cuotasVencidas, deudaSenia, totalSenia, pedido.todasLasCuotas, fechaVenta, fechaHoy))
             {
@@ -284,9 +279,9 @@ export class GruposService
 
             const deudaCuotas = (cuotasVencidas.reduce((acumulador, cuota) => acumulador + (cuota.importe ?? 0),0)) - (cuotasVencidas.reduce((acumulador, cuota) => acumulador + (cuota.monto_cubierto ?? 0),0));
 
-            // La seña se paga el día de la venta (cuando se crea el grupo), así que si se debe es lo más atrasado
-            const diasAtraso = deudaSenia > 0 && g.created_at
-                ? this.diasEntre(this.fechaArgentina(new Date(g.created_at + 'Z')), fechaHoy)
+            // La seña se paga el día de la venta, así que si se debe es lo más atrasado
+            const diasAtraso = deudaSenia > 0
+                ? this.diasEntre(fechaVenta, fechaHoy)
                 : this.calcularDiasAtraso(fechaHoy, cuotasVencidas);
 
             colegiosDeudores.push({

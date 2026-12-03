@@ -37,7 +37,7 @@ import { calcularSeniaTotal } from '../pagos/estadoSeña.util';
 import { IDS_BUZO, IDS_CAMPERA, IDS_CHOMBA, IDS_REMERA } from '../productos/ids-prendas';
 import { ControlBanderasDTO, EstadoBocetoBandera, ModificarBanderaDTO, OrigenBandera } from './dto/ControlBanderasDTO';
 import { limpiarBusqueda } from '../common/busqueda';
-import { inicioDiaArgentina } from '../common/fechas';
+import { primerDiaMes } from '../common/fechas';
 import { ESTADO_PEDIDO_CANCELADO, ESTADO_PEDIDO_EN_PRODUCCION, ESTADO_PEDIDO_FRENADO, MotivoCancelacion } from '../pedidos/pedidos.service';
 
 const PANTALONES = [72];
@@ -149,7 +149,7 @@ export class GestionPedidosService
             beneficios: pedido.beneficios_pedido.map((b): BeneficioPedidoDTO => ({id_beneficio: b.id_beneficio,cantidad: b.cantidad,
                 beneficio: b.beneficios?.beneficio ?? '',
                 id_producto: b.beneficios?.id_producto ?? null,})),
-            fechaVenta: pedido.grupos.created_at!
+            fechaVenta: pedido.grupos.fecha_venta
         }));
 
         return pedidosVentas;
@@ -306,8 +306,8 @@ export class GestionPedidosService
 
     async obtenerDatosPedidosControlTallesDisenio(mes:number, anio:number,busqueda?:string): Promise<ControlTallesDisenioDTO[]>
     {
-        const desde = inicioDiaArgentina(anio, mes, 1);
-        const hasta = mes === 12 ? inicioDiaArgentina(anio + 1, 1, 1) : inicioDiaArgentina(anio, mes + 1, 1);
+        const desde = primerDiaMes(anio, mes);
+        const hasta = mes === 12 ? primerDiaMes(anio + 1, 1) : primerDiaMes(anio, mes + 1);
 
         let query = this.sb.supabase
         .from("pedidos")
@@ -316,7 +316,7 @@ export class GestionPedidosService
                 productos(nombre)),
             cuotas(id, numero, estado),
             grupos!inner(id,
-                created_at,
+                fecha_venta,
                 promo,
                 nivel,
                 colegios!inner(nombre),
@@ -326,8 +326,8 @@ export class GestionPedidosService
             prendas_pedido(count)`)
         .eq("pagos.motivo", "Seña")
         .or(`estado_general.is.null,estado_general.neq.${ESTADO_PEDIDO_CANCELADO}`)
-        .gte("grupos.created_at", desde)
-        .lt("grupos.created_at", hasta)
+        .gte("grupos.fecha_venta", desde)
+        .lt("grupos.fecha_venta", hasta)
         .order("id", { ascending: false });
 
         if(busqueda)
@@ -357,7 +357,7 @@ export class GestionPedidosService
             estadoTalles: this.calcularEstadoTalles(pedido.estado_talles, pedido.prendas_pedido[0]?.count ?? 0),
             fechaAprobacionBoceto: pedido.fecha_aprobacion_boceto ? new Date(pedido.fecha_aprobacion_boceto) : null,
             fechaAprobacionTalles: pedido.fecha_aprobacion_talles ? new Date(pedido.fecha_aprobacion_talles) : null,
-            fechaVenta: new Date(pedido.grupos.created_at!),
+            fechaVenta: pedido.grupos.fecha_venta,
             diseniadora: pedido.id_disenadora,
             idGrupo:pedido.grupos.id,
             nivel:pedido.grupos.nivel

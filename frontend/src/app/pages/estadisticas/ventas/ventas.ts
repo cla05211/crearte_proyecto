@@ -70,7 +70,7 @@ export class Ventas
     const cantidades = new Array(12).fill(0);
     for (const venta of this.vendidosAnio())
     {
-      cantidades[new Date(venta.fechaVenta).getMonth()]++;
+      cantidades[Number(venta.fechaVenta.slice(5, 7)) - 1]++;
     }
     return this.armarBarras(MESES.map((mes, i) => ({ etiqueta: mes, cantidad: cantidades[i] })));
   });
@@ -86,7 +86,7 @@ export class Ventas
     for (const venta of this.vendidosAnio())
     {
       const meses = porVendedora.get(venta.vendedora) ?? new Array(12).fill(0);
-      meses[new Date(venta.fechaVenta).getMonth()]++;
+      meses[Number(venta.fechaVenta.slice(5, 7)) - 1]++;
       porVendedora.set(venta.vendedora, meses);
     }
 
@@ -199,9 +199,7 @@ export class Ventas
 
   private esDelAnio(fecha: string): boolean
   {
-    // created_at viene en UTC sin zona: se agrega la Z para que el navegador lo pase bien a hora local
-    const conZona = /Z$|[+-]\d\d:?\d\d$/.test(fecha) ? fecha : `${fecha}Z`;
-    return Boolean(fecha) && new Date(conZona).getFullYear() === this.anio();
+    return Boolean(fecha) && fecha.startsWith(`${this.anio()}-`);
   }
 
   private valoresUnicos(valores: string[]): string[]

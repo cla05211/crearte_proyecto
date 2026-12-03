@@ -141,6 +141,6 @@ export class Produccion
 
   private mesDeVenta(colegio: EstadisticasProduccionDTO): number
   {
-    return new Date(colegio.fechaVenta).getMonth();
+    return Number(colegio.fechaVenta.slice(5, 7)) - 1;
   }
 }

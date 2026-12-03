@@ -25,6 +25,6 @@ export class ControlTallesDisenioDTO
     estadoTalles!: string | null;
     fechaAprobacionBoceto!: Date | null;
     fechaAprobacionTalles!: Date | null;
-    fechaVenta!: Date;
+    fechaVenta!: string;
     diseniadora!: number | null;
 }

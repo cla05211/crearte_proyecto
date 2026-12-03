@@ -326,6 +326,18 @@
             <span class="ds-label">Cantidad</span>
             <input class="ds-input" type="number" min="1" [(ngModel)]="productoEnEdicionPlan.cantidad" (change)="calcularProductoPlan()" />
           </label>
+          <label class="ds-field">
+            <span class="ds-label">Cuota individual (sin agregados)</span>
+            <input
+              class="ds-input"
+              type="number"
+              min="0"
+              [(ngModel)]="productoEnEdicionPlan.precioManual"
+              (change)="calcularProductoPlan()"
+              [placeholder]="precioListaPlan() !== null ? 'Lista: ' + precioListaPlan() : 'Precio de lista'"
+            />
+            <small class="ds-text-muted">Vacío = precio de lista</small>
+          </label>
           <div class="agregados">
             <span class="ds-label">Agregados</span>
             @for (agregado of agregadosIndividuales(); track agregado.id) {
@@ -386,6 +398,9 @@
                 <span>{{ producto.cantidad + sinCargoProducto(producto.idProducto) }} unidades · {{ etiquetaCuotasProducto(producto) }}</span>
                 @if (producto.agregados.length) {
                   <span>Agregados: {{ nombresAgregados(producto.agregados) }}</span>
+                }
+                @if (producto.precioManual !== null) {
+                  <span>Precio manual: {{ producto.precioManual | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }} por cuota</span>
                 }
                 <span>
                   Seña {{ producto.valorSenia * producto.cantidad | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}

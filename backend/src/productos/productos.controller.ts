@@ -23,20 +23,20 @@ export class ProductosController
 
     @Get('/agregados')
     @UseGuards(AuthGuard,PermisosGuard)
-    // idGrupo opcional: con él, los precios vigentes a la fecha de venta del grupo (edición de presupuesto)
-    async obtenerAgregados(@Query('idGrupo', new ParseIntPipe({ optional: true })) idGrupo?: number) 
+    // idGrupo: precios a la fecha de venta del grupo. fecha: venta nueva con esa fecha de pago. Ninguno: catálogo actual.
+    async obtenerAgregados(@Query('idGrupo', new ParseIntPipe({ optional: true })) idGrupo?: number, @Query('fecha') fecha?: string) 
     {
-        const fecha = idGrupo ? await this.productosService.obtenerFechaVentaGrupo(idGrupo) : undefined;
-        return await this.productosService.obtenerAgregados(fecha);
+        const fechaPrecios = await this.productosService.fechaParaPrecios(idGrupo, fecha);
+        return await this.productosService.obtenerAgregados(fechaPrecios);
     }  
 
     @Get('/precio-beneficio')
     @UseGuards(AuthGuard,PermisosGuard)
-    // idGrupo opcional: con él, los precios vigentes a la fecha de venta del grupo (edición de presupuesto)
-    async obtenerPrecioBeneficio(@Query('idProducto', ParseIntPipe) idProducto: number, @Query('cantidad', ParseIntPipe) cantidad: number, @Query('cuotas',ParseIntPipe) cuotas: number, @Query('conSenia', new ParseBoolPipe({ optional: true })) conSenia?: boolean, @Query('idGrupo', new ParseIntPipe({ optional: true })) idGrupo?: number) 
+    // idGrupo: precios a la fecha de venta del grupo. fecha: venta nueva con esa fecha de pago. Ninguno: catálogo actual.
+    async obtenerPrecioBeneficio(@Query('idProducto', ParseIntPipe) idProducto: number, @Query('cantidad', ParseIntPipe) cantidad: number, @Query('cuotas',ParseIntPipe) cuotas: number, @Query('conSenia', new ParseBoolPipe({ optional: true })) conSenia?: boolean, @Query('idGrupo', new ParseIntPipe({ optional: true })) idGrupo?: number, @Query('fecha') fecha?: string) 
     {
-        const fecha = idGrupo ? await this.productosService.obtenerFechaVentaGrupo(idGrupo) : undefined;
-        return await this.productosService.obtenerPreciosBeneficios(idProducto, cantidad, cuotas, conSenia, fecha);
+        const fechaPrecios = await this.productosService.fechaParaPrecios(idGrupo, fecha);
+        return await this.productosService.obtenerPreciosBeneficios(idProducto, cantidad, cuotas, conSenia, fechaPrecios);
     }  
 
     @Get('precios')

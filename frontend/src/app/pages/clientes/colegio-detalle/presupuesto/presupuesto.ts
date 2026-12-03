@@ -20,7 +20,7 @@ import { PermisosService } from '../../../../services/permisos/permisos';
 import { BeneficioResponseDTO } from '../../../../services/gestionPedidos/dto/BeneficioResponse.dto';
 import { BeneficioPedidoPostDTO, cantidadSinCargo, formatearBeneficios } from '../../../../services/gestionPedidos/dto/BeneficioPedido.dto';
 import { ModificarPlanPedidoDTO } from '../../../../services/gestionPedidos/dto/modficaciones/ModificarPlanPedido';
-import { clavePlan, CuotaParaMostrar, descuentoHermanos, cuotasParaMostrar, cuotasTodasIguales, etiquetaPlan, pagosDelPlan, parteAgregadoGlobal, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados } from '../../../../services/cuotas/plan-cuotas';
+import { clavePlan, CuotaParaMostrar, descuentoHermanos, cuotasParaMostrar, cuotasTodasIguales, etiquetaPlan, pagosDelPlan, parteAgregadoGlobal, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados, aplicarPrecioManual } from '../../../../services/cuotas/plan-cuotas';
 import { AgregadoProductoPedidoDTO } from '../../../../services/productosPedidos/dto/AgregadoProductoPedido.dto';
 
 const SEPARADOR_AGREGADOS = ' · Agregado: ';
@@ -63,6 +63,8 @@ interface ProductoCarrito
   agregados: number[];
   // id del agregado -> precio cobrado (total por prenda)
   preciosAgregados: Record<number, number>;
+  // Cuota por unidad SIN agregados cargada a mano. null = precio de lista
+  precioManual: number | null;
 }
 
 interface BeneficioSeleccionado
@@ -145,6 +147,8 @@ export class Presupuesto implements OnInit
   private readonly planOriginalEdicion = signal<PlanCuotas | null>(null);
   readonly planesEdicion = computed(() => planesConActual(this.planesDisponibles(), this.planOriginalEdicion()));
   readonly productoCalculadoPlan = signal<ProductoCarrito | null>(null);
+  // Cuota de lista (por unidad, sin agregados) del producto que se está cargando en el modal
+  readonly precioListaPlan = signal<number | null>(null);
   readonly guardandoPlan = signal(false);
   readonly indiceEdicionProductoPlan = signal<number | null>(null);
 
@@ -577,7 +581,12 @@ export class Presupuesto implements OnInit
 
   private crearProductoEnEdicionPlan()
   {
-    return { idProducto: 0, cantidad: 0, agregados: [] as number[] };
+    return { idProducto: 0, cantidad: 0, agregados: [] as number[], precioManual: null as number | null };
+  }
+
+  private precioManualValido(valor: number | null | undefined): number | null
+  {
+    return valor === null || valor === undefined || Number.isNaN(Number(valor)) ? null : Number(valor);
   }
 
   private productoPedidoAProductoCarrito(producto: ProductoPedidoResponseConNombreOriginalDTO, cuotas: number, conSenia: boolean): ProductoCarrito
@@ -611,6 +620,7 @@ export class Presupuesto implements OnInit
       valorCuota: producto.valor_cuota,
       agregados,
       preciosAgregados,
+      precioManual: producto.precio_manual ?? null,
     };
   }
 
@@ -699,6 +709,8 @@ export class Presupuesto implements OnInit
               cuotas: nuevasCuotas,
               conSenia: plan.conSenia,
               ...preciosConAgregados(precio, costoExtras, nuevasCuotas, plan.conSenia),
+              // El precio manual era por cuota de otro plan: vuelve al de lista (si quieren, lo cargan de nuevo)
+              precioManual: null,
             };
           }),
         ),
@@ -731,6 +743,8 @@ export class Presupuesto implements OnInit
   calcularProductoPlan(): void
   {
     const { idProducto, cantidad, agregados } = this.productoEnEdicionPlan;
+    // Input vacío = precio de lista
+    const precioManual = this.precioManualValido(this.productoEnEdicionPlan.precioManual);
     const cuotas = this.cuotasPlanSeleccionadas();
     const conSenia = this.conSeniaPlanSeleccionada();
     if (!idProducto || !cantidad || !cuotas)
@@ -753,6 +767,9 @@ export class Presupuesto implements OnInit
         const preciosAgregados = this.preciosAgregados(agregados, previos);
         const costoExtras = this.costoAgregados({ agregados, preciosAgregados });
         const nombresExtras = extras.map((item) => item.agregado);
+        const deLista = preciosConAgregados(precio, costoExtras, cuotas, conSenia);
+        // Cuota de lista sin agregados: se muestra como sugerencia en el input del precio manual
+        this.precioListaPlan.set(Number(precio.valor_cuota));
         this.productoCalculadoPlan.set({
           idProducto,
           nombre: producto?.nombre ?? 'Producto',
@@ -760,9 +777,10 @@ export class Presupuesto implements OnInit
           cantidad,
           cuotas,
           conSenia,
-          ...preciosConAgregados(precio, costoExtras, cuotas, conSenia),
+          ...aplicarPrecioManual(deLista, precioManual, costoExtras, cuotas, conSenia),
           agregados,
           preciosAgregados,
+          precioManual,
         });
       },
       error: () => {
@@ -801,6 +819,7 @@ export class Presupuesto implements OnInit
       idProducto: producto.idProducto,
       cantidad: producto.cantidad,
       agregados: [...producto.agregados],
+      precioManual: producto.precioManual,
     };
     this.indiceEdicionProductoPlan.set(indice);
     this.calcularProductoPlan();
@@ -909,6 +928,7 @@ export class Presupuesto implements OnInit
         descripcion: producto.descripcion,
         valor_senia: producto.valorSenia,
         valor_cuota: producto.valorCuota,
+        precio_manual: producto.precioManual,
         cantidad: producto.cantidad,
         agregados: this.agregadosAPost(producto),
       })),

@@ -13,6 +13,7 @@ import { error } from 'console';
 import { AgregarPlanDTO } from './dto/AgregarPlanDTO';
 import { BeneficioTramoDTO, TramoBeneficiosDTO, TramoConBeneficiosDTO } from './dto/BeneficioTramo.dto';
 import { Json } from '../types/supabase';
+import { finDiaArgentina } from '../common/fechas';
 
 @Injectable()
 export class ProductosService 
@@ -110,22 +111,30 @@ export class ProductosService
     }
 
 
-    // Fecha de venta del pedido (created_at del grupo, hay un pedido por grupo).
-    // Con esta fecha se buscan los precios del historial al recalcular o editar un presupuesto.
+    // Fecha de venta del pedido (fecha de pago de la seña, hay un pedido por grupo).
+    // Con el fin de ese día se buscan los precios del historial al recalcular o editar un presupuesto.
     async obtenerFechaVentaGrupo(idGrupo: number): Promise<string>
     {
         const { data, error } = await this.sb.supabase
             .from('grupos')
-            .select('created_at')
+            .select('fecha_venta')
             .eq('id', idGrupo)
             .single();
 
-        if (error || !data?.created_at)
+        if (error || !data?.fecha_venta)
         {
             throw new BadRequestException(error?.message ?? 'No se encontró la fecha de venta del grupo');
         }
 
-        return data.created_at;
+        return finDiaArgentina(data.fecha_venta);
+    }
+
+    async fechaParaPrecios(idGrupo?: number, fecha?: string): Promise<string | undefined>
+    {
+        if (idGrupo) return this.obtenerFechaVentaGrupo(idGrupo);
+        if (!fecha) return undefined;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new BadRequestException('Fecha inválida');
+        return finDiaArgentina(fecha);
     }
 
     // Sin fecha: catálogo actual (Ventas). Con fecha: precios vigentes en esa fecha (historial).

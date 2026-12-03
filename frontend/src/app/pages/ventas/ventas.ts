@@ -30,7 +30,7 @@ import { PagosService } from '../../services/pagos/pagos-service';
 import { PagoResponseDTO } from '../../services/pagos/dto/pagoResponse.dto';
 import { PagoComprobanteDatosDTO } from '../../services/pagos/dto/pagoComprobanteDatos.dto';
 import { telefonoValido } from '../../utils/telefono';
-import { clavePlan, descuentoHermanos, etiquetaPlan, parteAgregadoGlobal, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados } from '../../services/cuotas/plan-cuotas';
+import { aplicarPrecioManual, clavePlan, descuentoHermanos, etiquetaPlan, parteAgregadoGlobal, parteAgregadosPorPago, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados } from '../../services/cuotas/plan-cuotas';
 import { AgregadoProductoPedidoDTO } from '../../services/productosPedidos/dto/AgregadoProductoPedido.dto';
 
 interface ProductoCarrito {
@@ -45,6 +45,8 @@ interface ProductoCarrito {
   agregados: number[];
   // id del agregado -> precio cobrado (total por prenda)
   preciosAgregados: Record<number, number>;
+  // Cuota por unidad SIN agregados cargada a mano. null = precio de lista
+  precioManual: number | null;
 }
 
 interface BeneficioSeleccionado {
@@ -145,6 +147,7 @@ export class Ventas implements OnInit {
   productoEnEdicion = this.crearProductoEnEdicion();
   beneficioEnEdicion = this.crearBeneficioEnEdicion();
   detallePedido = this.crearDetallePedido();
+  readonly hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
   pago = this.crearPago();
   cuotasPedido: CuotaResponseDTO[] = [];
 
@@ -434,7 +437,7 @@ export class Ventas implements OnInit {
     const cantidadTramo = Number(cantidad) + cantidadSinCargo(this.beneficiosSeleccionados(), Number(idProducto));
     // Solo vale la respuesta del último cálculo pedido: si llega una vieja (ej. se tildaron agregados rápido), se ignora
     const solicitud = ++this.solicitudCalculoAlta;
-    this.productosService.obtenerPrecioBeneficioProducto(idProducto, cuotas, cantidadTramo, conSenia).subscribe({
+    this.productosService.obtenerPrecioBeneficioProducto(idProducto, cuotas, cantidadTramo, conSenia, undefined, this.pago.fechaSenia).subscribe({
       next: (precio) => {
         if (solicitud !== this.solicitudCalculoAlta) return;
         const producto = this.productosParaElegir().find(
@@ -456,6 +459,7 @@ export class Ventas implements OnInit {
           ...preciosConAgregados(precio, costoExtras, cuotas, conSenia),
           agregados,
           preciosAgregados,
+          precioManual: null,
         });
       },
       error: () => {
@@ -498,9 +502,13 @@ export class Ventas implements OnInit {
           producto.cuotas,
           producto.cantidad + cantidadSinCargo(this.beneficiosSeleccionados(), producto.idProducto),
           producto.conSenia,
+          undefined,
+          this.pago.fechaSenia,
         )
         .pipe(
           map((precio) => {
+            // Con precio manual solo cambian los beneficios, el precio queda como lo cargaron
+            if (producto.precioManual !== null) return producto;
             const costoExtras = this.costoAgregados(producto);
             return {
               ...producto,
@@ -637,6 +645,19 @@ export class Ventas implements OnInit {
   cuotaPorAlumno(): number {
     const cantidad = Number(this.grupo.cantidad_egresados) || 0;
     return cantidad ? this.totalCuotas() / cantidad : 0;
+  }
+
+  cambiarFechaSenia(): void {
+    this.actualizarFechaPrimeraCuota();
+    if (!this.pago.fechaSenia) return;
+    this.productosService.obtenerAgregados(undefined, this.pago.fechaSenia).subscribe({
+      next: (agregados) => {
+        this.agregadosDisponibles.set(agregados);
+        this.carrito.update((carrito) => carrito.map((producto) => ({ ...producto, preciosAgregados: this.preciosAgregados(producto.agregados) })));
+        this.recalcularCarritoPorBeneficios();
+      },
+      error: () => this.error.set('No se pudieron cargar los precios de esa fecha.'),
+    });
   }
 
   actualizarFechaPrimeraCuota(): void {
@@ -954,7 +975,7 @@ export class Ventas implements OnInit {
   }
 
   private obtenerAgregados(): void {
-    this.productosService.obtenerAgregados().subscribe({
+    this.productosService.obtenerAgregados(undefined, this.pago.fechaSenia).subscribe({
       next: (agregados) => this.agregadosDisponibles.set(agregados),
       error: () => this.error.set('No se pudieron cargar los agregados.'),
     });
@@ -975,7 +996,7 @@ export class Ventas implements OnInit {
       1: () => Boolean(this.colegio.nombre && this.colegio.localidad && this.colegio.provincia && this.grupo.orientacion && this.grupo.turno && this.grupo.nivel && Number(this.grupo.cantidad_egresados) > 0),
       2: () =>this.grupo.nivel !== 'Secundaria' ||this.alumnosResponsables.every((alumno) =>Boolean(alumno.nombre && alumno.apellido && telefonoValido(alumno.telefono))),
       3: () => this.padresResponsables.every((padre) => Boolean(padre.nombre && padre.apellido && telefonoValido(padre.telefono) && padre.dni)),
-      4: () => this.carrito().length > 0,
+      4: () => Boolean(this.pago.fechaSenia) && this.carrito().length > 0,
       5: () => Boolean(this.detallePedido.talles),
       6: () => {
         if (!this.pago.fechaSenia || !this.pago.fechaPrimeraCuota) return false;
@@ -1019,7 +1040,7 @@ export class Ventas implements OnInit {
         nombre: this.capitalizarInicial(this.colegio.nombre),
         localidad: this.capitalizarInicial(this.colegio.localidad),
       },
-      grupoDTO: { ...this.grupo, id_colegio: 0, cantidad_egresados: Number(this.grupo.cantidad_egresados) },
+      grupoDTO: { ...this.grupo, id_colegio: 0, cantidad_egresados: Number(this.grupo.cantidad_egresados), fecha_venta: this.pago.fechaSenia },
       pedidoDTO: {
         id_grupo: 0,
         id_vendedora: usuario.id,
@@ -1046,6 +1067,7 @@ export class Ventas implements OnInit {
         descripcion: producto.descripcion,
         valor_senia: producto.valorSenia,
         valor_cuota: producto.valorCuota,
+        precio_manual: producto.precioManual,
         cantidad: producto.cantidad,
         agregados: this.agregadosAPost(producto),
       })),
@@ -1177,7 +1199,10 @@ export class Ventas implements OnInit {
   }
 
   private crearPago() {
-    return { fechaSenia: '', fechaPrimeraCuota: '', pagadaEfectivo: false, montoSeniaPagado: null as number | null };
+    const fechaSenia = this.hoy;
+    const primeraCuota = new Date(`${fechaSenia}T00:00:00`);
+    primeraCuota.setDate(primeraCuota.getDate() + 30);
+    return { fechaSenia, fechaPrimeraCuota: primeraCuota.toISOString().slice(0, 10), pagadaEfectivo: false, montoSeniaPagado: null as number | null };
   }
 
   abrirEdicion(producto: any) 
@@ -1193,10 +1218,13 @@ export class Ventas implements OnInit {
 
       if (actual != null) 
       {
+        // La cuota del input incluye los agregados; el precio manual se guarda sin ellos
+        const parteAgregados = parteAgregadosPorPago(this.costoAgregados(actual), actual.cuotas, actual.conSenia);
         this.productoCalculado.update(producto => ({
           ...producto!,
           valorSenia: nuevaSenia,
           valorCuota: nuevaCuota,
+          precioManual: nuevaCuota - parteAgregados,
           descripcion: nuevaDescripcion}));
           this.cancelarEdicion();
       }
@@ -1312,6 +1340,7 @@ export class Ventas implements OnInit {
           nuevasCuotas,
           producto.cantidad + cantidadSinCargo(this.edicionPlan()?.beneficios, producto.idProducto),
           plan.conSenia,
+          this.edicionPlan()?.pedidoDTO.id_grupo,
         )
         .pipe(
           map((precio) => {
@@ -1321,6 +1350,8 @@ export class Ventas implements OnInit {
               cuotas: nuevasCuotas,
               conSenia: plan.conSenia,
               ...preciosConAgregados(precio, costoExtras, nuevasCuotas, plan.conSenia),
+              // El precio manual era por cuota de otro plan: vuelve al de lista (si quieren, lo cargan de nuevo)
+              precioManual: null,
             };
           }),
         ),
@@ -1360,7 +1391,7 @@ export class Ventas implements OnInit {
     const cantidadTramo = Number(cantidad) + cantidadSinCargo(this.edicionPlan()?.beneficios, Number(idProducto));
     // Solo vale la respuesta del último cálculo pedido (las viejas se ignoran)
     const solicitud = ++this.solicitudCalculoPlan;
-    this.productosService.obtenerPrecioBeneficioProducto(idProducto, cuotas, cantidadTramo, conSenia).subscribe({
+    this.productosService.obtenerPrecioBeneficioProducto(idProducto, cuotas, cantidadTramo, conSenia, this.edicionPlan()?.pedidoDTO.id_grupo).subscribe({
       next: (precio) => {
         if (solicitud !== this.solicitudCalculoPlan) return;
         const producto = this.productosParaElegir().find((item) => item.id_producto === idProducto);
@@ -1371,6 +1402,8 @@ export class Ventas implements OnInit {
         const preciosAgregados = this.preciosAgregados(agregados, previos);
         const costoExtras = this.costoAgregados({ agregados, preciosAgregados });
         const nombresExtras = extras.map((item) => item.agregado);
+        // Una línea con precio manual lo conserva (se cambia desde el presupuesto del cliente)
+        const precioManual = indiceEdicion !== null ? this.carritoEdicionPlan()[indiceEdicion]?.precioManual ?? null : null;
         this.productoCalculadoPlan.set({
           idProducto,
           nombre: producto?.nombre ?? 'Producto',
@@ -1378,9 +1411,10 @@ export class Ventas implements OnInit {
           cantidad,
           cuotas,
           conSenia,
-          ...preciosConAgregados(precio, costoExtras, cuotas, conSenia),
+          ...aplicarPrecioManual(preciosConAgregados(precio, costoExtras, cuotas, conSenia), precioManual, costoExtras, cuotas, conSenia),
           agregados,
           preciosAgregados,
+          precioManual,
         });
       },
       error: () => {
@@ -1510,6 +1544,7 @@ export class Ventas implements OnInit {
         descripcion: producto.descripcion,
         valor_senia: producto.valorSenia,
         valor_cuota: producto.valorCuota,
+        precio_manual: producto.precioManual,
         cantidad: producto.cantidad,
         agregados: this.agregadosAPost(producto),
       })),
@@ -1569,6 +1604,7 @@ export class Ventas implements OnInit {
       valorCuota: producto.valor_cuota,
       agregados,
       preciosAgregados,
+      precioManual: producto.precio_manual ?? null,
     };
   }
 

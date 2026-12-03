@@ -59,6 +59,27 @@ export function preciosConAgregados(
   };
 }
 
+// Parte de los agregados individuales (costo total por prenda) que va en cada pago del plan
+export function parteAgregadosPorPago(costoAgregados: number, cuotas: number, conSenia: boolean): number
+{
+  const pagos = pagosDelPlan(cuotas, conSenia);
+  return pagos ? costoAgregados / pagos : 0;
+}
+
+// Precio manual (cuota por unidad sin agregados): pisa la cuota de lista y se le suma su parte de agregados.
+// Sin precio manual devuelve los precios tal cual.
+export function aplicarPrecioManual<T extends { valorCuota: number }>(
+  precios: T,
+  precioManual: number | null,
+  costoAgregados: number,
+  cuotas: number,
+  conSenia: boolean,
+): T
+{
+  if (precioManual === null) return precios;
+  return { ...precios, valorCuota: precioManual + parteAgregadosPorPago(costoAgregados, cuotas, conSenia) };
+}
+
 // Descuento por hermanos: cada hermano tiene el porcentaje sobre lo que paga un egresado,
 // calculado como total grupal sin la bandera / cantidad de egresados (grupos.cantidad_egresados).
 // Se usa igual para la cuota y para la seña. Mismo criterio en el backend (recálculo por talles).

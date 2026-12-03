@@ -10,4 +10,6 @@ export class ProductoPedidoDTO
     cantidad!: number; 
     // Agregados individuales con el precio cobrado (pedidos viejos pueden no tenerlos: se leen de la descripción)
     agregados?: AgregadoProductoPedidoDTO[];
+    // Cuota por unidad SIN agregados cargada a mano (venta/presupuesto). null = precio de lista.
+    precio_manual?: number | null;
 }
