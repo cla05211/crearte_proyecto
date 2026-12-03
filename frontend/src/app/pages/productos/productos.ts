@@ -134,10 +134,7 @@ export class Productos implements OnInit
   readonly planesActivos = computed(() => this.planes().filter(p => p.activo).length);
   planCambiando = signal<string | null>(null);
 
-  // ───────────────────────── Precios ─────────────────────────
 
-  // Las familias que comparten precio se editan como un solo grupo; un producto que no
-  // esté en ninguna familia (por ejemplo, uno nuevo) aparece solo
   readonly grupos = computed<GrupoPrecio[]>(() =>
   {
     const nombres = new Map<number, string>();
@@ -231,7 +228,6 @@ export class Productos implements OnInit
   nuevoBeneficioId = signal<number | null>(null);
   nuevoBeneficioCantidad = signal<number | null>(1);
 
-  // El grupo tiene beneficios si alguno de sus productos los tiene (en la práctica, todo el grupo o nada)
   readonly grupoConBeneficios = computed(() =>
     (this.grupoActual()?.ids ?? []).some(id => IDS_CON_BENEFICIOS_TRAMO.includes(id)));
 

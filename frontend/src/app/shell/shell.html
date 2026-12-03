@@ -51,7 +51,7 @@
       @if (tienePermiso('ver_usuarios')) {
         <a routerLink="/usuarios" routerLinkActive="activo" (click)="cerrarSidebar()">Usuarios</a>
       }
-      @if (tienePermiso('ver_productos')) {
+      @if (tienePermiso('ver_pagina_productos')) {
         <a routerLink="/productos" routerLinkActive="activo" (click)="cerrarSidebar()">Productos</a>
       }
       @if (tienePermiso('crear_pedido')) {

@@ -63,7 +63,6 @@ export const routes: Routes = [
     children: [
       { path: "home", loadComponent: () => import('./pages/home/home').then((archivo) => archivo.Home) },
       {
-        // Se entra con cualquiera de los dos permisos; la página muestra solo las secciones que correspondan
         path: "novedades",
         loadComponent: () => import('./pages/novedades/novedades').then((archivo) => archivo.Novedades),
         canActivate: [() => {
@@ -95,7 +94,7 @@ export const routes: Routes = [
         path: "productos",
         loadComponent: () => import('./pages/productos/productos').then((archivo) => archivo.Productos),
         canActivate: [PermisosGuard],
-        data: { permiso: 'ver_productos' }
+        data: { permiso: 'ver_pagina_productos' }
       },
       {
         path: "ventas",
