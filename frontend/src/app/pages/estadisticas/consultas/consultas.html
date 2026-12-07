@@ -1,0 +1,203 @@
+@if (cargando() && !datos()) {
+  <div class="loading-state" role="status" aria-live="polite">
+    <span class="loading-state__spinner" aria-hidden="true"></span>
+    <div>
+      <h2>Cargando estadísticas</h2>
+      <p>Estamos juntando las consultas del año.</p>
+    </div>
+  </div>
+} @else {
+  <div class="estadisticas-ventana">
+    <!-- Totales del año -->
+    <div class="kpis-grid">
+      <div class="ds-card kpi-card">
+        <span class="ds-label">Consultas en {{ anio() }}</span>
+        <strong class="kpi-valor">{{ totalAnio() }}</strong>
+      </div>
+      @for (nivel of porNivel(); track nivel.etiqueta) {
+        <div class="ds-card kpi-card">
+          <span class="ds-label">{{ nivel.etiqueta }}</span>
+          <strong class="kpi-valor">{{ nivel.total }}</strong>
+        </div>
+      }
+      @for (promo of porPromo(); track promo.etiqueta) {
+        <div class="ds-card kpi-card">
+          <span class="ds-label">{{ promo.etiqueta }}</span>
+          <strong class="kpi-valor">{{ promo.total }}</strong>
+        </div>
+      }
+      @if (sinVendedora()) {
+        <div class="ds-card kpi-card">
+          <span class="ds-label">Sin vendedora asignada</span>
+          <strong class="kpi-valor kpi-valor--alerta">{{ sinVendedora() }}</strong>
+        </div>
+      }
+    </div>
+
+    @if (!totalAnio()) {
+      <section class="ds-card panel">
+        <p class="ds-text-muted sin-datos">Todavía no entraron consultas en {{ anio() }}.</p>
+      </section>
+    } @else {
+      <div class="paneles-grid">
+        <!-- Cantidad b) total por mes -->
+        <section class="ds-card panel">
+          <header class="panel__header">
+            <h2 class="ds-heading-3">Consultas por mes</h2>
+            <span class="ds-text-muted">Enero a diciembre {{ anio() }}</span>
+          </header>
+
+          <div class="grafico-meses">
+            @for (mes of consultasPorMes(); track mes.etiqueta) {
+              <div class="grafico-meses__columna" [attr.aria-label]="mes.etiqueta + ': ' + mes.cantidad">
+                <span class="grafico-meses__valor">{{ mes.cantidad || '' }}</span>
+                <div class="grafico-meses__pista">
+                  <div class="grafico-meses__barra" [style.height.%]="mes.porcentaje"></div>
+                </div>
+                <span class="grafico-meses__etiqueta">{{ mes.etiqueta }}</span>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Desglose a) por nivel, total del año -->
+        <section class="ds-card panel">
+          <header class="panel__header">
+            <h2 class="ds-heading-3">Consultas por nivel</h2>
+            <span class="ds-text-muted">Total {{ anio() }}</span>
+          </header>
+
+          <ul class="grafico-horizontal">
+            @for (nivel of porNivelBarras(); track nivel.etiqueta) {
+              <li class="grafico-horizontal__fila">
+                <span class="grafico-horizontal__etiqueta">{{ nivel.etiqueta }}</span>
+                <div class="grafico-horizontal__pista">
+                  <div class="grafico-horizontal__barra" [style.width.%]="nivel.porcentaje"></div>
+                </div>
+                <strong class="grafico-horizontal__valor">{{ nivel.cantidad }}</strong>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <!-- Cantidad a) por vendedora -->
+      <section class="ds-card panel">
+        <header class="panel__header">
+          <h2 class="ds-heading-3">Consultas por vendedora</h2>
+          <span class="ds-text-muted">Enero a diciembre {{ anio() }}</span>
+        </header>
+        <ng-container
+          *ngTemplateOutlet="tablaMensual; context: { $implicit: porVendedora(), columna: 'Vendedora', totales: totalesPorMes() }"
+        ></ng-container>
+      </section>
+
+      <!-- Desglose a) por nivel, mes a mes -->
+      <section class="ds-card panel">
+        <header class="panel__header">
+          <h2 class="ds-heading-3">Consultas por nivel, por mes</h2>
+          <span class="ds-text-muted">Enero a diciembre {{ anio() }}</span>
+        </header>
+        <ng-container
+          *ngTemplateOutlet="tablaMensual; context: { $implicit: porNivel(), columna: 'Nivel', totales: totalesPorMes() }"
+        ></ng-container>
+      </section>
+
+      <!-- Desglose a.a, a.b, a.c) por zona -->
+      <section class="ds-card panel">
+        <header class="panel__header">
+          <h2 class="ds-heading-3">Consultas por zona</h2>
+          <span class="ds-text-muted">Primaria y secundaria · {{ anio() }}</span>
+        </header>
+
+        <div class="filtros">
+          <label class="ds-field">
+            <span class="ds-label">Zona</span>
+            <select class="ds-select" (change)="cambiarZona($any($event.target).value)">
+              @for (z of zonas; track z.valor) {
+                <option [value]="z.valor" [selected]="z.valor === zona()">{{ z.nombre }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <ng-container
+          *ngTemplateOutlet="tablaMensual; context: { $implicit: resumenZona(), columna: nombreZona(), totales: totalZona() }"
+        ></ng-container>
+
+        <header class="panel__header">
+          <h3 class="subtitulo-desglose">{{ zona() === 'interior' ? 'Por provincia y localidad' : 'Por localidad' }}</h3>
+        </header>
+
+        <div class="filtros">
+          <label class="ds-field">
+            <span class="ds-label">Nivel</span>
+            <select class="ds-select" (change)="cambiarNivelZona($any($event.target).value)">
+              <option value="todos" [selected]="nivelZona() === 'todos'">Primaria y secundaria</option>
+              <option value="primaria" [selected]="nivelZona() === 'primaria'">Primaria</option>
+              <option value="secundaria" [selected]="nivelZona() === 'secundaria'">Secundaria</option>
+            </select>
+          </label>
+        </div>
+
+        <ng-container
+          *ngTemplateOutlet="tablaMensual; context: { $implicit: desgloseZona(), columna: zona() === 'interior' ? 'Provincia / localidad' : 'Localidad', totales: null }"
+        ></ng-container>
+      </section>
+
+      <!-- Desglose b) por año de egreso -->
+      <section class="ds-card panel">
+        <header class="panel__header">
+          <h2 class="ds-heading-3">Consultas por año de egreso</h2>
+          <span class="ds-text-muted">Enero a diciembre {{ anio() }}</span>
+        </header>
+        <ng-container
+          *ngTemplateOutlet="tablaMensual; context: { $implicit: porPromo(), columna: 'Promo', totales: totalesPorMes() }"
+        ></ng-container>
+      </section>
+    }
+  </div>
+}
+
+<!-- Tabla con una columna por mes y el total del año. Se usa en todas las secciones. -->
+<ng-template #tablaMensual let-filas let-columna="columna" let-totales="totales">
+  @if (!filas.length) {
+    <p class="ds-text-muted sin-datos">No hay consultas para mostrar.</p>
+  } @else {
+    <div class="ds-table-wrapper">
+      <table class="ds-table tabla-mensual">
+        <thead>
+          <tr>
+            <th>{{ columna }}</th>
+            @for (mes of meses; track mes) {
+              <th>{{ mes }}</th>
+            }
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of filas; track $index) {
+            <tr [class.fila-provincia]="fila.tipo === 'provincia'">
+              <td class="celda-fuerte" [class.celda-localidad]="fila.tipo === 'localidad'">{{ fila.etiqueta }}</td>
+              @for (cantidad of fila.meses; track $index) {
+                <td [class.celda-cero]="!cantidad">{{ cantidad }}</td>
+              }
+              <td class="celda-total">{{ fila.total }}</td>
+            </tr>
+          }
+        </tbody>
+        @if (totales) {
+          <tfoot>
+            <tr>
+              <td>Total</td>
+              @for (cantidad of totales.meses; track $index) {
+                <td>{{ cantidad }}</td>
+              }
+              <td>{{ totales.total }}</td>
+            </tr>
+          </tfoot>
+        }
+      </table>
+    </div>
+  }
+</ng-template>

@@ -167,6 +167,10 @@ export const routes: Routes = [
             path: "cobranzas",
             loadComponent: () => import('./pages/estadisticas/cobranzas/cobranzas').then((archivo) => archivo.Cobranzas),
           },
+          {
+            path: "consultas",
+            loadComponent: () => import('./pages/estadisticas/consultas/consultas').then((archivo) => archivo.Consultas),
+          },
         ]
       },
       {

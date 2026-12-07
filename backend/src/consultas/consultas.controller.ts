@@ -5,6 +5,7 @@ import { AuthGuard } from '../auth/guards/auth.guard';
 import { PermisosGuard } from '../permisos/guards/permisos.guard';
 import { RequierePermiso } from '../permisos/requiere_permismos.decorator';
 import { ModificarVendedora } from './dto/ModficarVendedora.dto';
+import { EstadisticasConsultasDTO } from './dto/EstadisticasConsultas.dto';
 
 @Controller('consultas')
 export class ConsultasController 
@@ -49,6 +50,14 @@ export class ConsultasController
     async modificarVendedora(@Param ('id', ParseIntPipe) id:number ,@Body() dto: ModificarVendedora)
     {
         return this.consultasService.modificarVendedora(dto,id);
+    }
+
+    @Get('/estadisticas')
+    @UseGuards(AuthGuard, PermisosGuard)
+    @RequierePermiso('ver_estadisticas')
+    async traerEstadisticasConsultas(@Query('anio') anio?: string): Promise<EstadisticasConsultasDTO>
+    {
+        return await this.consultasService.traerEstadisticasConsultas(anio ? Number(anio) : undefined);
     }
 
     private vendedoraAFiltrar(req): number | null

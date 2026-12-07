@@ -4,6 +4,24 @@ import { InsertarConsultaDto } from './dto/InsertarConsultaDto.dto';
 import { ConsultaResponseDTO, ConsultasDiaLaboralDTO } from './dto/ConsultaResponse.dto';
 import { ConsultaAsignadaResponseDTO } from './dto/ConsultaAsignadaResponse.dto';
 import { ModificarVendedora } from './dto/ModficarVendedora.dto';
+import { ConsultasZonaNivelDTO, EstadisticasConsultasDTO, SerieMensualDTO } from './dto/EstadisticasConsultas.dto';
+import { anioOActual } from '../common/fechas';
+
+const NIVELES_CONSULTA = ['jardin', 'primaria', 'secundaria'] as const;
+const NIVELES_CON_ZONA = ['primaria', 'secundaria'] as const;   // jardín no se desglosa por zona
+const ZONAS_CONSULTA = ['zona_sur', 'interior', 'otros'] as const;
+
+// Filas que devuelve la función estadisticas_consultas
+type FilaConteoMensual = { mes: number; cantidad: number };
+type FilaConsultaZona = FilaConteoMensual & { zona: string; nivel: string; provincia: string; localidad: string };
+
+type FilasEstadisticasConsultas = {
+    por_vendedora: (FilaConteoMensual & { id_vendedora: number | null; vendedora: string | null })[];
+    por_mes: FilaConteoMensual[];
+    por_nivel: (FilaConteoMensual & { nivel: string })[];
+    por_zona: FilaConsultaZona[];
+    por_promo: (FilaConteoMensual & { promo: number | null })[];
+};
 
 @Injectable()
 export class ConsultasService 
@@ -274,6 +292,107 @@ export class ConsultasService
         {
             throw new BadRequestException(error.message);
         }
+    }
+
+    //Consultas
+    async traerEstadisticasConsultas(anioPedido?: number): Promise<EstadisticasConsultasDTO>
+    {
+        const anio = anioOActual(anioPedido);
+
+        // Se cuenta todo en la base (estadisticas_consultas) y viene en un solo jsonb:
+        // traer las consultas y contarlas acá cortaría en 1000 filas sin avisar.
+        const { data, error } = await this.sb.supabase
+            .rpc('estadisticas_consultas', { p_anio: anio });
+
+        if (error)
+        {
+            throw new InternalServerErrorException(error.message);
+        }
+
+        const filas = (data ?? {}) as Partial<FilasEstadisticasConsultas>;
+        const porZona = filas.por_zona ?? [];
+
+        return {
+            anio,
+            total: this.serieMensual(filas.por_mes ?? []),
+            por_vendedora: this.agruparEnSeries(
+                filas.por_vendedora ?? [],
+                (f) => String(f.id_vendedora),
+                (f) => ({ id_vendedora: f.id_vendedora, vendedora: f.vendedora ?? 'Sin asignar' }),
+            ).sort((a, b) => b.total - a.total),
+            por_nivel: NIVELES_CONSULTA.map((nivel) => ({
+                nivel,
+                ...this.serieMensual((filas.por_nivel ?? []).filter((f) => f.nivel === nivel)),
+            })),
+            por_zona: ZONAS_CONSULTA.map((zona) => ({
+                zona,
+                niveles: NIVELES_CON_ZONA.map((nivel) =>
+                    this.armarZonaNivel(nivel, porZona.filter((f) => f.zona === zona && f.nivel === nivel))
+                ),
+            })),
+            por_promo: this.agruparEnSeries(
+                filas.por_promo ?? [],
+                (f) => String(f.promo),
+                (f) => ({ promo: f.promo }),
+            ).sort((a, b) => (a.promo ?? 0) - (b.promo ?? 0)),
+        };
+    }
+
+    // Un nivel dentro de una zona: total + desglose provincia > localidad
+    private armarZonaNivel(nivel: 'primaria' | 'secundaria', filas: FilaConsultaZona[]): ConsultasZonaNivelDTO
+    {
+        const provincias = this.agruparEnSeries(filas, (f) => f.provincia, (f) => ({ provincia: f.provincia }))
+            .sort((a, b) => b.total - a.total)
+            .map((provincia) => ({
+                ...provincia,
+                localidades: this.agruparEnSeries(
+                    filas.filter((f) => f.provincia === provincia.provincia),
+                    (f) => f.localidad,
+                    (f) => ({ localidad: f.localidad }),
+                ).sort((a, b) => b.total - a.total),
+            }));
+
+        return { nivel, ...this.serieMensual(filas), provincias };
+    }
+
+    // Agrupa filas {mes, cantidad} por una clave y arma la serie de 12 meses de cada grupo
+    private agruparEnSeries<F extends FilaConteoMensual, D extends object>(
+        filas: F[],
+        clave: (fila: F) => string,
+        datos: (fila: F) => D,
+    ): (D & SerieMensualDTO)[]
+    {
+        const grupos = new Map<string, D & SerieMensualDTO>();
+
+        for (const fila of filas)
+        {
+            const k = clave(fila);
+            let grupo = grupos.get(k);
+
+            if (!grupo)
+            {
+                grupo = { ...datos(fila), meses: Array(12).fill(0), total: 0 };
+                grupos.set(k, grupo);
+            }
+
+            grupo.meses[fila.mes - 1] += fila.cantidad;
+            grupo.total += fila.cantidad;
+        }
+
+        return [...grupos.values()];
+    }
+
+    // Suma filas {mes, cantidad} en una serie de 12 meses (los meses sin consultas quedan en 0)
+    private serieMensual(filas: FilaConteoMensual[]): SerieMensualDTO
+    {
+        const meses: number[] = Array(12).fill(0);
+
+        for (const fila of filas)
+        {
+            meses[fila.mes - 1] += fila.cantidad;
+        }
+
+        return { meses, total: meses.reduce((suma, n) => suma + n, 0) };
     }
 
 }

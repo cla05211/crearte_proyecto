@@ -1579,6 +1579,10 @@ export type Database = {
         Args: { p_cantidad: number }
         Returns: string[]
       }
+      estadisticas_consultas: {
+        Args: { p_anio: number }
+        Returns: Json
+      }
       agregados_en_fecha: {
         Args: { p_fecha: string }
         Returns: {

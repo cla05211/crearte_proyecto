@@ -1,0 +1,30 @@
+/* Lo común (carteles, paneles, gráficos, tablas) está en ../estadisticas-compartido.css */
+
+/* Selectores de zona / nivel */
+.filtros {
+  align-items: end;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 16rem);
+}
+
+/* Desglose del interior: la provincia resaltada y sus localidades debajo, con sangría */
+.tabla-mensual .fila-provincia td {
+  background-color: var(--color-surface-muted);
+}
+.tabla-mensual .celda-localidad {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  padding-left: var(--space-6);
+}
+
+.subtitulo-desglose {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+@media (max-width: 680px) {
+  .filtros { grid-template-columns: 1fr; }
+}

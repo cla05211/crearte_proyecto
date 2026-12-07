@@ -5,6 +5,7 @@ import { EstadisticasVentasDTO } from './dto/estadisticasVentas.dto';
 import { EstadisticasProduccionDTO } from './dto/estadisticasProduccion.dto';
 import { EstadisticasBancosDTO } from './dto/estadisticasBancos.dto';
 import { EstadisticasCobranzasDTO } from './dto/estadisticasCobranzas.dto';
+import { EstadisticasConsultasDTO } from './dto/estadisticasConsultas.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -31,6 +32,12 @@ export class Estadisticas
     obtenerEstadisticasCobranzas(anio: number)
     {
         return this.http.get<EstadisticasCobranzasDTO[]>(`${environment.apiUrl}/estadisticas/cobranzas`, { params: { anio } });
+    }
+
+    // Este endpoint vive en el módulo de consultas del back
+    obtenerEstadisticasConsultas(anio: number)
+    {
+        return this.http.get<EstadisticasConsultasDTO>(`${environment.apiUrl}/consultas/estadisticas`, { params: { anio } });
     }
 
 }

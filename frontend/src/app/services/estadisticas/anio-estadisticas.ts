@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 // Año que se está mirando en Estadísticas. Lo elige el selector de la pantalla madre
-// y lo leen las cuatro ventanas (ventas, producción, bancos, cuentas corrientes).
+// y lo leen todas las ventanas (ventas, producción, bancos, cuentas corrientes, consultas).
 @Injectable({
   providedIn: 'root',
 })
