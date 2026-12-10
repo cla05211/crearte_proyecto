@@ -43,10 +43,40 @@ export interface ConsultaDTO
     zona_sur: boolean;
     id_vendedora: number | null;
     vendedora: string | null;
+    asignado_automatico: boolean;   // false = entró como excedente y la asignó un supervisor
 }
 
 export interface ConsultasDiaLaboralDTO
 {
     dia_laboral: string;
     consultas: ConsultaDTO[];
+}
+
+// ---- Por asignar ----
+export interface VendedoraCupoDTO
+{
+    id_vendedora: number;
+    nombre: string;
+    cantidad: number;       // consultas en el día laboral en curso
+    maximo: number;
+    completo: boolean;
+}
+
+export interface OpcionVendedoraDTO
+{
+    id_vendedora: number;
+    cumple_criterios: boolean;
+}
+
+export interface ConsultaPorAsignarDTO extends ConsultaDTO
+{
+    opciones: OpcionVendedoraDTO[];   // vendedoras con lugar, primero las que cumplen los criterios
+}
+
+export interface PorAsignarDTO
+{
+    dia_laboral: string;
+    habil: boolean;
+    vendedoras: VendedoraCupoDTO[];
+    consultas: ConsultaPorAsignarDTO[];
 }

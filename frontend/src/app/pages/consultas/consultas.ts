@@ -6,13 +6,14 @@ import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/
 import { ConsultasService } from '../../services/consultas/consultas';
 import { ConsultaDTO, ConsultasDiaLaboralDTO } from '../../services/consultas/dto/dto';
 import { NIVELES } from '../../utils/opciones-colegio';
-import { soloDigitos } from '../../utils/telefono';
+import { linkWhatsappCliente } from '../../utils/telefono';
+import { ConsultasTabs } from './consultas-tabs/consultas-tabs';
 
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 @Component({
   selector: 'app-consultas',
-  imports: [DatePipe, NgTemplateOutlet],
+  imports: [DatePipe, NgTemplateOutlet, ConsultasTabs],
   templateUrl: './consultas.html',
   styleUrl: './consultas.css',
 })
@@ -119,14 +120,8 @@ export class Consultas
     return NIVELES.find((n) => n.value === nivel)?.label ?? nivel;
   }
 
-  // Link para abrir el chat con el cliente. Los celulares argentinos en WhatsApp llevan 549 adelante.
   linkWhatsapp(numero: string): string
   {
-    let digitos = soloDigitos(numero);
-    if (digitos.startsWith('54') && !digitos.startsWith('549'))
-    {
-      digitos = '549' + digitos.slice(2);
-    }
-    return `https://wa.me/${digitos}`;
+    return linkWhatsappCliente(numero);
   }
 }

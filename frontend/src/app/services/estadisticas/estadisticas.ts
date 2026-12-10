@@ -40,4 +40,9 @@ export class Estadisticas
         return this.http.get<EstadisticasConsultasDTO>(`${environment.apiUrl}/consultas/estadisticas`, { params: { anio } });
     }
 
+    descargarExcelConsultas(anio: number)
+    {
+        return this.http.get(`${environment.apiUrl}/consultas/estadisticas/excel`, { params: { anio }, responseType: 'blob' });
+    }
+
 }

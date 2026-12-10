@@ -251,6 +251,14 @@
   gap: var(--space-3);
 }
 
+.carga-firma__leyenda {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: 600;
+  text-align: justify;
+  line-height: 1.45;
+}
+
 @media (max-width: 600px) {
   .carga-header { justify-content: stretch; }
   .carga-header__acciones { justify-content: stretch; width: 100%; }

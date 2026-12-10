@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ClientesPortalService } from '../../../services/clientes-portal/clientes-portal-service';
@@ -22,7 +22,7 @@ export class Talles implements OnInit
     readonly confirmacion = inject(TallesConfirmacionService);
 
     // Con muestras físicas no se muestra "¿Cómo tomar las medidas?": las medidas se toman con las muestras
-    readonly muestrasFisicas = signal(false);
+    readonly muestrasFisicas = this.confirmacion.muestrasFisicas;
 
     async ngOnInit()
     {

@@ -141,9 +141,10 @@
         }
         @else
         {
+          <!-- Excedente: sin cupo o fuera del horario hábil (lun a vie de 9 a 17) -->
           <span class="eyebrow">¡Recibimos tu consulta!</span>
-          <h1 id="consulta-title">Gracias, {{ nombreCliente() }}</h1>
-          <p>En este momento todas nuestras asesoras están ocupadas. Te vamos a escribir por WhatsApp a la brevedad.</p>
+          <h1 id="consulta-title">¡Buenísimo, {{ nombreCliente() }}!</h1>
+          <p>Ya tenemos tus datos. Una vendedora se va a comunicar con vos por WhatsApp lo antes posible.</p>
           <p class="codigo">Tu código de consulta es <strong>#{{ resultado()!.id_consulta }}</strong></p>
         }
       </div>

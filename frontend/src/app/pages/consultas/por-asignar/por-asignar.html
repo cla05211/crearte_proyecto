@@ -1,0 +1,128 @@
+<main class="consultas-page">
+  <section class="ds-container consultas-container">
+    <header class="consultas-header">
+      <div>
+        <span class="ds-eyebrow">Ventas</span>
+        <h1 class="ds-heading-1">Consultas</h1>
+      </div>
+    </header>
+
+    <app-consultas-tabs />
+
+    @if (error()) {
+      <p class="consultas-error" role="alert">{{ error() }}</p>
+    }
+
+    @if (cargando()) {
+      <div class="loading-state" role="status" aria-live="polite">
+        <span class="loading-state__spinner" aria-hidden="true"></span>
+        <div>
+          <h2>Cargando consultas por asignar</h2>
+          <p>Un momento…</p>
+        </div>
+      </div>
+    } @else if (datos(); as d) {
+      <!-- Cuántas consultas tiene cada vendedora hoy: solo en horario hábil -->
+      <section class="cupos" aria-label="Consultas de cada vendedora hoy">
+        <h2 class="cupos__titulo">Consultas de hoy por vendedora</h2>
+        @if (d.habil) {
+          @if (d.vendedoras.length) {
+            <ul class="cupos__lista">
+              @for (v of d.vendedoras; track v.id_vendedora) {
+                <li class="cupos__item" [class.cupos__item--completo]="v.completo"
+                    [attr.title]="v.completo ? 'Completó su cupo del día' : null">
+                  <span class="cupos__nombre">{{ v.nombre }}</span>
+                  <span class="cupos__cantidad">{{ v.cantidad }}/{{ v.maximo }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="cupos__nota">No hay vendedoras disponibles para recibir consultas.</p>
+          }
+        } @else {
+          <p class="cupos__nota">Fuera del horario hábil (lunes a viernes de 9 a 17).</p>
+        }
+      </section>
+
+      <div class="consultas-subheader">
+        <h2>Sin vendedora</h2>
+        <span class="ds-badge">{{ consultas().length }} {{ consultas().length === 1 ? 'consulta' : 'consultas' }}</span>
+      </div>
+
+      @if (!consultas().length) {
+        <div class="empty-state">
+          <div class="empty-state__illustration" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <h2>No hay consultas por asignar.</h2>
+          <p>Las que entren sin cupo o fuera de horario van a aparecer acá.</p>
+        </div>
+      } @else {
+        <div class="ds-table-wrapper consultas-table-wrapper">
+          <table class="ds-table consultas-table">
+            <thead>
+              <tr>
+                <th>N.º</th>
+                <th>Fecha</th>
+                <th>Nombre</th>
+                <th>Colegio</th>
+                <th>Localidad</th>
+                <th>Provincia</th>
+                <th>Nivel</th>
+                <th>Egresados</th>
+                <th>Promo</th>
+                <th>WhatsApp</th>
+                <th>Vendedora</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (consulta of consultas(); track consulta.id) {
+                <tr>
+                  <td data-label="N.º" class="celda-numero">#{{ consulta.id }}</td>
+                  <td data-label="Fecha">{{ consulta.created_at | date: 'dd/MM HH:mm' }}</td>
+                  <td data-label="Nombre">{{ consulta.nombre }}</td>
+                  <td data-label="Colegio" class="celda-colegio">{{ consulta.colegio }}</td>
+                  <td data-label="Localidad">{{ consulta.localidad }}</td>
+                  <td data-label="Provincia">{{ consulta.provincia }}</td>
+                  <td data-label="Nivel">{{ nivelTexto(consulta.nivel) }}</td>
+                  <td data-label="Egresados">{{ consulta.cantidad_egresados ?? '-' }}</td>
+                  <td data-label="Promo">{{ consulta.promo ?? '-' }}</td>
+                  <td data-label="WhatsApp">
+                    <a class="link-wpp" [href]="linkWhatsapp(consulta.nro_wpp)" target="_blank" rel="noopener"
+                       [title]="'Abrir chat con ' + consulta.nombre">{{ consulta.nro_wpp }}</a>
+                  </td>
+                  <td data-label="Vendedora">
+                    @if (consulta.opciones.length) {
+                      <select #selector class="ds-select selector-vendedora"
+                              [attr.aria-label]="'Asignar vendedora a la consulta #' + consulta.id"
+                              [disabled]="asignando() !== null"
+                              (change)="asignar(consulta, selector.value, selector)">
+                        <option value="" selected>–</option>
+                        @if (opcionesQueCumplen(consulta).length) {
+                          <optgroup label="Cumplen los criterios">
+                            @for (o of opcionesQueCumplen(consulta); track o.id_vendedora) {
+                              <option [value]="o.id_vendedora">{{ nombreVendedora(o.id_vendedora) }}</option>
+                            }
+                          </optgroup>
+                        }
+                        @if (opcionesQueNoCumplen(consulta).length) {
+                          <optgroup label="Otras">
+                            @for (o of opcionesQueNoCumplen(consulta); track o.id_vendedora) {
+                              <option [value]="o.id_vendedora">{{ nombreVendedora(o.id_vendedora) }}</option>
+                            }
+                          </optgroup>
+                        }
+                      </select>
+                    } @else {
+                      <span class="ds-badge ds-badge--danger" title="Todas las vendedoras disponibles completaron su cupo">Sin cupo</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+</main>

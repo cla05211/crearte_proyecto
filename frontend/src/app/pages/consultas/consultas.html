@@ -19,6 +19,8 @@
       </label>
     </header>
 
+    <app-consultas-tabs />
+
     <div class="consultas-subheader">
       <h2>
         @if (buscando()) { Resultados para "{{ busqueda() }}" } @else { Últimos 3 días laborales }
@@ -26,6 +28,7 @@
       @if (!cargando()) {
         <span class="ds-badge">{{ cantidad() }} {{ cantidad() === 1 ? 'consulta' : 'consultas' }}</span>
       }
+      <span class="consultas-leyenda"><span class="consultas-leyenda__muestra" aria-hidden="true"></span>Asignada por supervisión</span>
       @if (buscando()) {
         <button type="button" class="ds-button ds-button--small ds-button--secondary" (click)="limpiarBusqueda()">
           Ver las recientes
@@ -94,7 +97,9 @@
           </thead>
           <tbody>
             @for (consulta of filas; track consulta.id) {
-              <tr>
+              <!-- Entró como excedente (sin cupo o fuera de horario) y la asignó un supervisor -->
+              <tr [class.fila-asignada-manual]="consulta.vendedora && !consulta.asignado_automatico"
+                  [attr.title]="consulta.vendedora && !consulta.asignado_automatico ? 'Asignada por supervisión' : null">
                 <td data-label="N.º" class="celda-numero">#{{ consulta.id }}</td>
                 <td data-label="Fecha">{{ consulta.created_at | date: 'dd/MM HH:mm' }}</td>
                 <td data-label="Nombre">{{ consulta.nombre }}</td>

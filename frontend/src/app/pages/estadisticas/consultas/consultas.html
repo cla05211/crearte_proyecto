@@ -8,6 +8,17 @@
   </div>
 } @else {
   <div class="estadisticas-ventana">
+    <div class="acciones">
+      <button
+        type="button"
+        class="ds-button ds-button--secondary"
+        [disabled]="generandoExcel() || !totalAnio()"
+        (click)="descargarExcel()"
+      >
+        {{ generandoExcel() ? 'Generando…' : 'Descargar excel' }}
+      </button>
+    </div>
+
     <!-- Totales del año -->
     <div class="kpis-grid">
       <div class="ds-card kpi-card">

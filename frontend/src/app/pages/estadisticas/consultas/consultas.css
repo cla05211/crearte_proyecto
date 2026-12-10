@@ -1,5 +1,11 @@
 /* Lo común (carteles, paneles, gráficos, tablas) está en ../estadisticas-compartido.css */
 
+/* Botón de descargar excel, arriba a la derecha */
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* Selectores de zona / nivel */
 .filtros {
   align-items: end;

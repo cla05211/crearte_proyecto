@@ -66,6 +66,7 @@ export class Consultas
 
   readonly datos = signal<EstadisticasConsultasDTO | null>(null);
   readonly cargando = signal(false);
+  readonly generandoExcel = signal(false);
 
   readonly meses = MESES;
   readonly zonas = ZONAS;
@@ -168,6 +169,38 @@ export class Consultas
         });
       },
     });
+  }
+
+  descargarExcel(): void
+  {
+    if (this.generandoExcel()) return;
+
+    const anio = this.anio();
+    this.generandoExcel.set(true);
+    this.estadisticasService.descargarExcelConsultas(anio).subscribe({
+      next: (blob) => {
+        this.descargarArchivo(blob, `Estadisticas consultas ${anio}.xlsx`);
+        this.generandoExcel.set(false);
+      },
+      error: () => {
+        this.generandoExcel.set(false);
+        this.notificaciones.error({
+          title: 'Error al generar excel',
+          description: 'No se pudo generar el archivo de excel.',
+        });
+      },
+    });
+  }
+
+  // Igual que en movimientos de caja: blob -> URL temporal -> <a download>
+  private descargarArchivo(blob: Blob, nombreArchivo: string): void
+  {
+    const url = window.URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+    enlace.click();
+    window.URL.revokeObjectURL(url);
   }
 
   cambiarZona(zona: Zona): void

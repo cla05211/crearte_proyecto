@@ -26,6 +26,7 @@
       <section class="ds-card carga-firma">
         <h3 class="ds-heading-3">Firma</h3>
         <p class="ds-text-muted">Revisá el resumen y firmá en el recuadro para confirmar los talles del pedido.</p>
+        <p class="ds-alert ds-alert--danger carga-firma__leyenda">{{ leyendaFirma() }}</p>
         <app-firma [ancho]="480" [alto]="200" (trazo)="firmaFaltante.set(false)" />
         @if (firmaFaltante()) {
           <span class="ds-alert ds-alert--danger" role="alert">Falta la firma para poder confirmar.</span>

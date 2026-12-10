@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { ConsultaAsignadaDTO, ConsultaDTO, ConsultasDiaLaboralDTO, NuevaConsultaDTO } from './dto/dto';
+import { ConsultaAsignadaDTO, ConsultaDTO, ConsultasDiaLaboralDTO, NuevaConsultaDTO, PorAsignarDTO } from './dto/dto';
 import { ModificarVendedora } from './dto/ModficarVendedora.dto';
 
 @Injectable({
@@ -25,6 +25,16 @@ export class ConsultasService
   {
     const params = new HttpParams().set('q', busqueda);
     return this.http.get<ConsultaDTO[]>(`${environment.apiUrl}/consultas/buscar`, { params });
+  }
+
+  traerPorAsignar()
+  {
+    return this.http.get<PorAsignarDTO>(`${environment.apiUrl}/consultas/por-asignar`);
+  }
+
+  asignarConsulta(idConsulta: number, idVendedora: number)
+  {
+    return this.http.patch<void>(`${environment.apiUrl}/consultas/${idConsulta}/asignar`, { id_vendedora: idVendedora });
   }
 
   traerCriteriosVendedora(id:number)

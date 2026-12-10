@@ -53,6 +53,11 @@ interface TotalProducto
     total: number;
 }
 
+const LEYENDA_FIRMA_MUESTRAS =
+    'Dejo constancia de que todos los talles consignados en esta planilla, correspondientes a cada egresado, fueron determinados exclusivamente mediante la prueba de las muestras proporcionadas por la empresa. Se deja expresamente aclarado que ninguna medida fue tomada de otra fuente y que cada egresado se probó las prendas con la debida atención y dedicación, a fin de garantizar la correcta elección de su talle.';
+const LEYENDA_FIRMA_TUTORIAL =
+    'Dejo constancia de que todos los talles consignados en esta planilla, correspondientes a cada egresado, fueron determinados exclusivamente siguiendo las indicaciones del video tutorial y la tabla de medidas proporcionados por la empresa. Se deja expresamente aclarado que las medidas fueron tomadas siguiendo dicho procedimiento y que no se utilizaron referencias ni medidas de otras fuentes, procurando en todos los casos realizar el proceso con la debida atención y precisión para garantizar la correcta elección de cada talle.';
+
 @Component({
   selector: 'app-carga',
   imports: [FirmaComponent],
@@ -66,6 +71,9 @@ export class Carga implements OnInit, OnDestroy
     private readonly sanitizer = inject(DomSanitizer);
     private readonly confirmationService = inject(ConfirmationService);
     private readonly tallesConfirmacion = inject(TallesConfirmacionService);
+
+    // Leyenda en rojo antes de la firma: cambia según el pedido tenga muestras físicas o use el video tutorial
+    readonly leyendaFirma = computed(() => this.tallesConfirmacion.muestrasFisicas() ? LEYENDA_FIRMA_MUESTRAS : LEYENDA_FIRMA_TUTORIAL);
 
     private readonly firma = viewChild(FirmaComponent);
 
