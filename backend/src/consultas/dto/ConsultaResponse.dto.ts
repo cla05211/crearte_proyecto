@@ -16,6 +16,7 @@ export class ConsultaResponseDTO
     zona_sur!: boolean;
     id_vendedora!: number | null;      // null = no había ninguna vendedora disponible
     vendedora!: string | null;         // nombre y apellido de la vendedora asignada
+    asignado_automatico!: boolean;     // false = entró como excedente (sin cupo o fuera de horario) y se asignó a mano
 }
 
 export class ConsultasDiaLaboralDTO

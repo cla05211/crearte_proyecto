@@ -1,4 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { contentDisposition } from '../common/content-disposition';
 import { ConsultasService } from './consultas.service';
 import { InsertarConsultaDto } from './dto/InsertarConsultaDto.dto';
 import { AuthGuard } from '../auth/guards/auth.guard';
@@ -6,6 +8,7 @@ import { PermisosGuard } from '../permisos/guards/permisos.guard';
 import { RequierePermiso } from '../permisos/requiere_permismos.decorator';
 import { ModificarVendedora } from './dto/ModficarVendedora.dto';
 import { EstadisticasConsultasDTO } from './dto/EstadisticasConsultas.dto';
+import { AsignarConsultaDTO, PorAsignarResponseDTO } from './dto/PorAsignar.dto';
 
 @Controller('consultas')
 export class ConsultasController 
@@ -58,6 +61,37 @@ export class ConsultasController
     async traerEstadisticasConsultas(@Query('anio') anio?: string): Promise<EstadisticasConsultasDTO>
     {
         return await this.consultasService.traerEstadisticasConsultas(anio ? Number(anio) : undefined);
+    }
+
+    @Get('/estadisticas/excel')
+    @UseGuards(AuthGuard, PermisosGuard)
+    @RequierePermiso('ver_estadisticas')
+    async descargarExcelEstadisticas(@Res() res: Response, @Query('anio') anio?: string)
+    {
+        const { buffer, nombreArchivo } = await this.consultasService.generarExcelEstadisticas(anio ? Number(anio) : undefined);
+
+        res.set({
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': contentDisposition('attachment', nombreArchivo),
+        });
+        res.send(buffer);
+    }
+
+    // Consultas sin vendedora (excedentes y fuera de horario) para que el supervisor las asigne
+    @Get('/por-asignar')
+    @UseGuards(AuthGuard, PermisosGuard)
+    @RequierePermiso('asignar_consultas')
+    async traerPorAsignar(): Promise<PorAsignarResponseDTO>
+    {
+        return await this.consultasService.traerPorAsignar();
+    }
+
+    @Patch('/:id/asignar')
+    @UseGuards(AuthGuard, PermisosGuard)
+    @RequierePermiso('asignar_consultas')
+    async asignarConsulta(@Param('id', ParseIntPipe) id: number, @Body() dto: AsignarConsultaDTO)
+    {
+        await this.consultasService.asignarConsultaManual(id, dto?.id_vendedora);
     }
 
     private vendedoraAFiltrar(req): number | null

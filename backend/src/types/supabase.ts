@@ -389,6 +389,7 @@ export type Database = {
       }
       consultas: {
         Row: {
+          asignado_automatico: boolean
           cantidad_egresados: number | null
           colegio: string
           created_at: string
@@ -408,6 +409,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          asignado_automatico?: boolean
           cantidad_egresados?: number | null
           colegio: string
           created_at?: string
@@ -426,6 +428,7 @@ export type Database = {
           zona_sur?: boolean
         }
         Update: {
+          asignado_automatico?: boolean
           cantidad_egresados?: number | null
           colegio?: string
           created_at?: string
@@ -1610,6 +1613,10 @@ export type Database = {
           id_consulta: number
           id_vendedora: number
         }[]
+      }
+      asignar_consulta_manual: {
+        Args: { p_id_consulta: number; p_id_vendedora: number }
+        Returns: undefined
       }
       beneficios_tramo_en_fecha: {
         Args: { p_cantidad: number; p_fecha: string; p_id_producto: number }

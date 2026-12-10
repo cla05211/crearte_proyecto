@@ -15,6 +15,8 @@ export const TIPO_DOCUMENTO_FIRMA_TALLES = 'Firma Talles';
 
 // PDF de resumen de talles: lo usan el portal de clientes y la pestaña "Talles y diseño"
 // del admin, así los dos ven exactamente el mismo archivo.
+const TALLES_MUESTRAS_FISICAS = 'Muestras Físicas';
+
 @Injectable()
 export class ResumenTallesService
 {
@@ -32,10 +34,12 @@ export class ResumenTallesService
     {
         const idPedido = await this.pedidosService.obtenerIdPedidoGrupo(idGrupo);
 
-        const [datosGrupo, presupuesto, prendas] = await Promise.all([
+        const [datosGrupo, presupuesto, prendas, tipoTalles] = await Promise.all([
             this.gruposService.traerDatosGrupoClientePage(idGrupo),
             this.gestionPedidosService.obtenerPresupuestoPedidosClientes(idGrupo),
             this.prendasService.traerResumenPrendasPedido(idPedido),
+            // Mismo criterio que el portal para mostrar o no el video tutorial
+            this.pedidosService.determinartipoTalles(idPedido).catch(() => null),
         ]);
 
         const padreResponsable = datosGrupo.padresResponsables?.find(p => p.principal);
@@ -72,6 +76,7 @@ export class ResumenTallesService
             sueltas,
             prendas: prendas.map(p => ({ nombreProducto: p.nombreProducto, talles: p.talles, total: p.total })),
             beneficios,
+            muestrasFisicas: tipoTalles?.trim() === TALLES_MUESTRAS_FISICAS,
             firmaBase64,
             fechaFirma: documentoFirma?.created_at ?? null,
         };

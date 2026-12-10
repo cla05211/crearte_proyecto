@@ -59,6 +59,13 @@ const COLOR_SIN_NOMBRE = '#E5202B';
 // (logo + título + datos del colegio). Si se agregan filas a los datos del colegio, hay que agrandarlo.
 const MARGEN_SUPERIOR_RESUMEN_TALLES = 195;
 
+// Leyenda previa a la firma de la planilla de talles: depende de si el pedido tiene muestras físicas o usa el video tutorial
+const COLOR_LEYENDA_FIRMA_TALLES = '#C62828';
+const LEYENDA_FIRMA_TALLES_MUESTRAS =
+    'Dejo constancia de que todos los talles consignados en esta planilla, correspondientes a cada egresado, fueron determinados exclusivamente mediante la prueba de las muestras proporcionadas por la empresa. Se deja expresamente aclarado que ninguna medida fue tomada de otra fuente y que cada egresado se probó las prendas con la debida atención y dedicación, a fin de garantizar la correcta elección de su talle.';
+const LEYENDA_FIRMA_TALLES_TUTORIAL =
+    'Dejo constancia de que todos los talles consignados en esta planilla, correspondientes a cada egresado, fueron determinados exclusivamente siguiendo las indicaciones del video tutorial y la tabla de medidas proporcionados por la empresa. Se deja expresamente aclarado que las medidas fueron tomadas siguiendo dicho procedimiento y que no se utilizaron referencias ni medidas de otras fuentes, procurando en todos los casos realizar el proceso con la debida atención y precisión para garantizar la correcta elección de cada talle.';
+
 const logoPath = path.join(__dirname, '..', 'assets', 'logo-crearte.png');
  
 @Injectable()
@@ -724,6 +731,22 @@ export class PdfService
                         unbreakable: true,
                         stack: [
                             { text: 'Con esta firma se confirma la planilla de talles detallada en este documento. Una vez confirmada no se podrán realizar más modificaciones.', fontSize: 12, alignment: 'justify', margin: [0, 0, 0, 10] },
+                            {
+                                table: {
+                                    widths: ['*'],
+                                    body: [[{
+                                        text: dto.muestrasFisicas ? LEYENDA_FIRMA_TALLES_MUESTRAS : LEYENDA_FIRMA_TALLES_TUTORIAL,
+                                        fontSize: 11, bold: true, color: COLOR_LEYENDA_FIRMA_TALLES, alignment: 'justify',
+                                    }]],
+                                },
+                                layout: {
+                                    fillColor: () => '#FDECEC',
+                                    hLineWidth: () => 1, vLineWidth: () => 1,
+                                    hLineColor: () => COLOR_LEYENDA_FIRMA_TALLES, vLineColor: () => COLOR_LEYENDA_FIRMA_TALLES,
+                                    paddingLeft: () => 8, paddingRight: () => 8, paddingTop: () => 6, paddingBottom: () => 6,
+                                },
+                                margin: [0, 0, 0, 14],
+                            },
                             {
                                 columns: [
                                     {
