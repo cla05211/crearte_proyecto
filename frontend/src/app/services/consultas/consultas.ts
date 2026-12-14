@@ -37,6 +37,11 @@ export class ConsultasService
     return this.http.patch<void>(`${environment.apiUrl}/consultas/${idConsulta}/asignar`, { id_vendedora: idVendedora });
   }
 
+  eliminarConsulta(idConsulta: number)
+  {
+    return this.http.delete<void>(`${environment.apiUrl}/consultas/${idConsulta}`);
+  }
+
   traerCriteriosVendedora(id:number)
   {
     return this.http.get<ModificarVendedora>(`${environment.apiUrl}/consultas/criterios/${id}`);

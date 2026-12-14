@@ -104,7 +104,9 @@ export class ConsultasService
         };
     }
 
-    private async buscarConsultaReciente(dto: InsertarConsultaDto): Promise<{ id: number; id_vendedora: number } | null>
+    // Busca si el mismo número ya consultó por el mismo colegio/promo/nivel en el último mes.
+    // Incluye las que quedaron sin vendedora (excedentes / fuera de horario): así no se guardan duplicadas.
+    private async buscarConsultaReciente(dto: InsertarConsultaDto): Promise<{ id: number; id_vendedora: number | null } | null>
     {
         const digitos = dto.nro_wpp.replace(/\D/g, '');
 
@@ -124,7 +126,6 @@ export class ConsultasService
             .eq('promo', Number(dto.promo))
             .eq('nivel', dto.nivel)
             .gte('created_at', haceUnMes.toISOString())
-            .not('id_vendedora', 'is', null)
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -134,7 +135,7 @@ export class ConsultasService
             throw new InternalServerErrorException(error.message);
         }
 
-        return data ? { id: data.id, id_vendedora: data.id_vendedora as number } : null;
+        return data ? { id: data.id, id_vendedora: data.id_vendedora ?? null } : null;
     }
 
     private async traerVendedora(idVendedora: number | null): Promise<{ nombre: string | null; nro_wpp: string | null }>
@@ -450,6 +451,19 @@ export class ConsultasService
     {
         const hora = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
         return diaLaboral === hoyArgentina() && hora >= HORA_INICIO_HABIL;
+    }
+
+    async eliminarConsulta(idConsulta: number)
+    {
+        const { error } = await this.sb.supabase
+            .from('consultas')
+            .delete()
+            .eq('id', idConsulta);
+
+        if (error)
+        {
+            throw new BadRequestException(error.message);
+        }
     }
 
     //Criterios vendedoras

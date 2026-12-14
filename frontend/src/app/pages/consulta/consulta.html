@@ -142,9 +142,19 @@
         @else
         {
           <!-- Excedente: sin cupo o fuera del horario hábil (lun a vie de 9 a 17) -->
-          <span class="eyebrow">¡Recibimos tu consulta!</span>
-          <h1 id="consulta-title">¡Buenísimo, {{ nombreCliente() }}!</h1>
-          <p>Ya tenemos tus datos. Una vendedora se va a comunicar con vos por WhatsApp lo antes posible.</p>
+          @if (resultado()!.repetida)
+          {
+            <!-- Ya había mandado esta consulta y todavía no tiene vendedora: no se guardó de nuevo -->
+            <span class="eyebrow">¡Hola de nuevo!</span>
+            <h1 id="consulta-title">¡Ya recibimos tu consulta, {{ nombreCliente() }}!</h1>
+            <p>Una vendedora se va a estar comunicando con vos por WhatsApp en cuanto pueda.</p>
+          }
+          @else
+          {
+            <span class="eyebrow">¡Recibimos tu consulta!</span>
+            <h1 id="consulta-title">¡Buenísimo, {{ nombreCliente() }}!</h1>
+            <p>Ya tenemos tus datos. Una vendedora se va a comunicar con vos por WhatsApp lo antes posible.</p>
+          }
           <p class="codigo">Tu código de consulta es <strong>#{{ resultado()!.id_consulta }}</strong></p>
         }
       </div>

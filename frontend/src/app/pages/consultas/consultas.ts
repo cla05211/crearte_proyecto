@@ -8,6 +8,9 @@ import { ConsultaDTO, ConsultasDiaLaboralDTO } from '../../services/consultas/dt
 import { NIVELES } from '../../utils/opciones-colegio';
 import { linkWhatsappCliente } from '../../utils/telefono';
 import { ConsultasTabs } from './consultas-tabs/consultas-tabs';
+import { PermisosService } from '../../services/permisos/permisos';
+import { ConfirmationService } from '../../services/confirmation/confirmation.service';
+import { NotificationService } from '../../shared/notifications/notification.service';
 
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -21,6 +24,11 @@ export class Consultas
 {
   private readonly consultasService = inject(ConsultasService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly notificaciones = inject(NotificationService);
+
+  // Eliminar consultas: solo supervisión (mismo permiso que "Por asignar")
+  readonly puedeEliminar = inject(PermisosService).tienePermiso('asignar_consultas');
 
   readonly diasLaborales = signal<ConsultasDiaLaboralDTO[]>([]);
   readonly resultados = signal<ConsultaDTO[]>([]);
@@ -113,6 +121,33 @@ export class Consultas
     const fecha = new Date(anio, mes - 1, diaMes);
     const texto = `${DIAS_SEMANA[fecha.getDay()]} ${diaMes}/${mes}`;
     return indice === 0 ? `${texto} · en curso` : texto;
+  }
+
+  async eliminarConsulta(consulta: ConsultaDTO): Promise<void>
+  {
+    const confirmado = await this.confirmationService.confirm({
+      title: 'Eliminar consulta',
+      description: `¿Está seguro de que desea eliminar la consulta #${consulta.id} (${consulta.nombre}, ${consulta.colegio})? No se puede deshacer.`,
+    });
+
+    if (!confirmado) return;
+
+    this.consultasService.eliminarConsulta(consulta.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () =>
+        {
+          this.notificaciones.success({ title: 'Consulta eliminada', description: `La consulta #${consulta.id} se eliminó correctamente.` });
+          // Se saca de la lista que se esté viendo (búsqueda o días laborales) sin recargar
+          this.resultados.update((lista) => lista.filter((c) => c.id !== consulta.id));
+          this.diasLaborales.update((dias) =>
+            dias.map((dia) => ({ ...dia, consultas: dia.consultas.filter((c) => c.id !== consulta.id) })));
+        },
+        error: () =>
+        {
+          this.notificaciones.error({ title: 'Error', description: 'No se pudo eliminar la consulta.' });
+        },
+      });
   }
 
   nivelTexto(nivel: string): string

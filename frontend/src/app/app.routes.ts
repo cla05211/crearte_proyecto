@@ -151,6 +151,12 @@ export const routes: Routes = [
         data: { permiso: 'asignar_consultas' },
       },
       {
+        path: "consultas/feriados",
+        loadComponent: () => import('./pages/consultas/feriados/feriados').then((archivo) => archivo.Feriados),
+        canActivate: [PermisosGuard],
+        data: { permiso: 'asignar_consultas' },
+      },
+      {
         path: "estadisticas",
         loadComponent: () => import('./pages/estadisticas/estadisticas').then((archivo) => archivo.Estadisticas),
         canActivate: [PermisosGuard],

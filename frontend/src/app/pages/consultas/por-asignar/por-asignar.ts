@@ -7,6 +7,7 @@ import { NotificationService } from '../../../shared/notifications/notification.
 import { NIVELES } from '../../../utils/opciones-colegio';
 import { linkWhatsappCliente } from '../../../utils/telefono';
 import { ConsultasTabs } from '../consultas-tabs/consultas-tabs';
+import { ConfirmationService } from '../../../services/confirmation/confirmation.service';
 
 // Consultas sin vendedora (sin cupo o fuera del horario hábil) para que supervisión las asigne.
 // Al elegir una vendedora en el selector se asigna en el momento y la consulta sale de la lista.
@@ -21,6 +22,7 @@ export class PorAsignar
   private readonly consultasService = inject(ConsultasService);
   private readonly notificaciones = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly datos = signal<PorAsignarDTO | null>(null);
   readonly cargando = signal(true);
@@ -87,6 +89,31 @@ export class PorAsignar
             description: err?.error?.message ?? 'Intentá nuevamente.',
           });
           this.cargar();
+        },
+      });
+  }
+
+  async eliminarConsulta(consulta: ConsultaPorAsignarDTO): Promise<void>
+  {
+    const confirmado = await this.confirmationService.confirm({
+      title: 'Eliminar consulta',
+      description: `¿Está seguro de que desea eliminar la consulta #${consulta.id} (${consulta.nombre}, ${consulta.colegio})? No se puede deshacer.`,
+    });
+
+    if (!confirmado) return;
+
+    this.consultasService.eliminarConsulta(consulta.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () =>
+        {
+          this.notificaciones.success({ title: 'Consulta eliminada', description: `La consulta #${consulta.id} se eliminó correctamente.` });
+          // No tenía vendedora, así que los cupos no cambian: alcanza con sacarla de la lista
+          this.datos.update((datos) => datos ? { ...datos, consultas: datos.consultas.filter((c) => c.id !== consulta.id) } : datos);
+        },
+        error: () =>
+        {
+          this.notificaciones.error({ title: 'Error', description: 'No se pudo eliminar la consulta.' });
         },
       });
   }

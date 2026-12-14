@@ -180,15 +180,13 @@ export class PagosService
 
     private consultaPagosBanco(banco: string, filtros: FiltrosPagosBancoDTO, soloContar: boolean)
     {
-        // Una línea por comprobante: la vista junta las filas en que se partió un mismo pago (seña + cuotas)
+
         let query = this.sb.supabase
             .from('pagos_banco')
             .select('*', soloContar ? { count: 'exact', head: true } : undefined)
             .eq('banco', banco)
             .neq('estado_general', "Entregado");
 
-        // Búsqueda: por nombre de colegio, o por monto exacto si lo escrito es un número ("43.500", "$ 43500")
-        // (comas, paréntesis y comillas se sacan del texto porque rompen el filtro .or de Supabase)
         const busqueda = filtros.busqueda?.replace(/[,()"]/g, ' ').trim();
         if (busqueda)
         {
@@ -198,15 +196,12 @@ export class PagosService
                 : query.ilike('nombre_colegio', `%${busqueda}%`);
         }
 
-        // Fecha de recepción (timestamp): días completos en hora de Argentina
         if (filtros.recepcionDesde) query = query.gte('created_at', `${filtros.recepcionDesde}T00:00:00-03:00`);
         if (filtros.recepcionHasta) query = query.lt('created_at', this.inicioDiaSiguiente(filtros.recepcionHasta));
 
-        // Fecha de pago (date)
         if (filtros.pagoDesde) query = query.gte('fecha', filtros.pagoDesde);
         if (filtros.pagoHasta) query = query.lte('fecha', filtros.pagoHasta);
 
-        // Monto (del comprobante completo, ya sumado en la vista)
         const montoDesde = Number(filtros.montoDesde);
         const montoHasta = Number(filtros.montoHasta);
         if (filtros.montoDesde && !isNaN(montoDesde)) query = query.gte('monto', montoDesde);
@@ -218,7 +213,6 @@ export class PagosService
         return query;
     }
 
-    // "43.500", "$ 43.500,50" o "43500" -> número. Si no es un monto, null.
     private parsearMontoBusqueda(texto: string): number | null
     {
         const limpio = texto.replace(/\$/g, '').replace(/\s/g, '');

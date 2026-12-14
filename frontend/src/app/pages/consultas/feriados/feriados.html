@@ -1,0 +1,74 @@
+<main class="consultas-page">
+  <section class="ds-container consultas-container">
+    <header class="consultas-header">
+      <div>
+        <span class="ds-eyebrow">Ventas</span>
+        <h1 class="ds-heading-1">Consultas</h1>
+      </div>
+    </header>
+
+    <app-consultas-tabs />
+
+    <section class="feriados" aria-labelledby="feriados-titulo">
+      <div class="feriados__intro">
+        <button type="button" class="ds-button ds-button--secondary ds-button--small"
+                [disabled]="importando() || cargando()" (click)="importar()">
+          {{ importando() ? 'Importando…' : 'Importar feriados oficiales ' + anio() }}
+        </button>
+      </div>
+
+      @if (error()) {
+        <p class="consultas-error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="calendario" [class.calendario--cargando]="cargando()" [attr.aria-busy]="cargando()">
+        <div class="calendario__nav">
+          <button type="button" class="ds-button ds-button--ghost ds-button--small" (click)="cambiarMes(-1)" aria-label="Mes anterior">‹</button>
+          <h3 class="calendario__mes" aria-live="polite">{{ tituloMes() }}</h3>
+          <button type="button" class="ds-button ds-button--ghost ds-button--small" (click)="cambiarMes(1)" aria-label="Mes siguiente">›</button>
+          <button type="button" class="ds-button ds-button--ghost ds-button--small calendario__hoy" (click)="irAHoy()">Hoy</button>
+        </div>
+
+        <div class="calendario__grilla" role="grid" [attr.aria-label]="tituloMes()">
+          <div class="calendario__fila" role="row">
+            @for (nombre of diasSemana; track nombre) {
+              <span class="calendario__encabezado" role="columnheader">{{ nombre }}</span>
+            }
+          </div>
+
+          @for (semana of semanas(); track $index) {
+            <div class="calendario__fila" role="row">
+              @for (dia of semana; track $index) {
+                @if (dia) {
+                  <button type="button" role="gridcell" class="calendario__dia"
+                          [class.calendario__dia--finde]="dia.finDeSemana"
+                          [class.calendario__dia--feriado]="dia.feriado"
+                          [class.calendario__dia--pasado]="dia.pasado"
+                          [class.calendario__dia--hoy]="dia.hoy"
+                          [class.calendario__dia--guardando]="cambiando() === dia.fecha"
+                          [disabled]="!puedeCambiar(dia)"
+                          [attr.aria-pressed]="dia.finDeSemana ? null : dia.feriado"
+                          [attr.aria-label]="etiquetaDia(dia)"
+                          (click)="cambiarDia(dia)">
+                    <span class="calendario__numero">{{ dia.numero }}</span>
+                    @if (dia.feriado) {
+                      <span class="calendario__marca">No hábil</span>
+                    }
+                  </button>
+                } @else {
+                  <span class="calendario__vacio" role="gridcell" aria-hidden="true"></span>
+                }
+              }
+            </div>
+          }
+        </div>
+
+        <ul class="calendario__leyenda" aria-label="Referencias">
+          <li><span class="leyenda__muestra leyenda__muestra--habil"></span> Hábil</li>
+          <li><span class="leyenda__muestra leyenda__muestra--feriado"></span> No hábil (feriado o cierre)</li>
+          <li><span class="leyenda__muestra leyenda__muestra--finde"></span> Fin de semana</li>
+        </ul>
+      </div>
+    </section>
+  </section>
+</main>

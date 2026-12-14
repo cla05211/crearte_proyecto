@@ -638,6 +638,18 @@ export type Database = {
           },
         ]
       }
+      feriados: {
+        Row: {
+          fecha: string
+        }
+        Insert: {
+          fecha: string
+        }
+        Update: {
+          fecha?: string
+        }
+        Relationships: []
+      }
       grupos: {
         Row: {
           cantidad_egresados: number | null
@@ -1581,6 +1593,10 @@ export type Database = {
       dias_laborales_recientes: {
         Args: { p_cantidad: number }
         Returns: string[]
+      }
+      es_dia_habil: {
+        Args: { p_dia: string }
+        Returns: boolean
       }
       estadisticas_consultas: {
         Args: { p_anio: number }

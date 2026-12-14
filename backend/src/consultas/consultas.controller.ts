@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { contentDisposition } from '../common/content-disposition';
 import { ConsultasService } from './consultas.service';
@@ -92,6 +92,14 @@ export class ConsultasController
     async asignarConsulta(@Param('id', ParseIntPipe) id: number, @Body() dto: AsignarConsultaDTO)
     {
         await this.consultasService.asignarConsultaManual(id, dto?.id_vendedora);
+    }
+
+    @Delete('/:id')
+    @UseGuards(AuthGuard, PermisosGuard)
+    @RequierePermiso('asignar_consultas')
+    async eliminarConsulta(@Param('id', ParseIntPipe) id: number)
+    {
+        return this.consultasService.eliminarConsulta(id);
     }
 
     private vendedoraAFiltrar(req): number | null

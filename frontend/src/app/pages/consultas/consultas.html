@@ -93,6 +93,9 @@
               <th>Promo</th>
               <th>WhatsApp</th>
               <th>Vendedora</th>
+              @if (puedeEliminar) {
+                <th class="consultas-table__acciones" aria-label="Acciones"></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -121,6 +124,19 @@
                     <span class="ds-badge ds-badge--danger">Sin asignar</span>
                   }
                 </td>
+                @if (puedeEliminar) {
+                  <td data-label="Acciones" class="consultas-table__acciones">
+                    <button
+                      type="button"
+                      class="delete-button"
+                      (click)="eliminarConsulta(consulta)"
+                      [attr.aria-label]="'Eliminar consulta #' + consulta.id"
+                      title="Eliminar consulta"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h10l1-13" /></svg>
+                    </button>
+                  </td>
+                }
               </tr>
             }
           </tbody>

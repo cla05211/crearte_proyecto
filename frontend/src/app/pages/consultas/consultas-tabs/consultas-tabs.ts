@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PermisosService } from '../../../services/permisos/permisos';
 
-// Pestañas de Consultas. "Por asignar" solo la ve quien puede asignar (supervisión);
+// Pestañas de Consultas. "Por asignar" y "Feriados" solo las ve quien puede asignar (supervisión);
 // sin ese permiso no se muestran pestañas.
 @Component({
   selector: 'app-consultas-tabs',
@@ -12,6 +12,7 @@ import { PermisosService } from '../../../services/permisos/permisos';
       <nav class="consultas-tabs" aria-label="Secciones de consultas">
         <a routerLink="/consultas" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Consultas</a>
         <a routerLink="/consultas/por-asignar" routerLinkActive="is-active">Por asignar</a>
+        <a routerLink="/consultas/feriados" routerLinkActive="is-active">Feriados</a>
       </nav>
     }
   `,
