@@ -10,6 +10,8 @@ import { ConflictException, BadRequestException, HttpException } from '@nestjs/c
 import { PermisosService } from '../permisos/permisos.service';
 import { ConfigService } from '@nestjs/config';
 import { ResetearClaveDto } from './dto/resetearClave.dto';
+import { Logger } from '@nestjs/common';
+import { urlBaseFrontend } from '../common/frontend-url';
 
 @Injectable()
 export class AuthService {
@@ -140,7 +142,8 @@ export class AuthService {
 
   async enviarEnlaceClave(correo:string)
   {
-    const redirigir = `${this.configService.getOrThrow<string>('FRONTEND_URL')}/resetear-clave`;
+    const redirigir = `${urlBaseFrontend(this.configService.get<string>('FRONTEND_URL'))}/resetear-clave`;
+    Logger.log(`Enlace de reseteo de clave -> redirectTo: ${redirigir}`, 'AuthService');
     const { error } = await this.sb.supabase.auth.resetPasswordForEmail(correo, {
       redirectTo: redirigir,
     });

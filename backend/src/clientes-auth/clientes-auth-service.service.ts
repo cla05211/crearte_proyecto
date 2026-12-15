@@ -4,6 +4,7 @@ import { randomBytes, createHash } from 'crypto';
 import { ClientesService } from '../clientes-service/clientes.service';
 import * as bcrypt from 'bcrypt';
 import { SupabaseService } from '../supabase/supabase.service';
+import { urlBaseFrontend } from '../common/frontend-url';
 
 const DIAS_VIGENCIA_TOKEN_ACTIVACION = 7;
 
@@ -96,7 +97,7 @@ export class ClientesAuthService
             throw new NotFoundException({ code: 'CLIENTE_NO_ENCONTRADO', message: 'El grupo no tiene un cliente asociado.' });
         }
 
-        const frontendUrl = this.config.get<string>('FRONTEND_URL');
+        const frontendUrl = urlBaseFrontend(this.config.get<string>('FRONTEND_URL'));
 
         return {
             usuario: data.usuario.trim(),
