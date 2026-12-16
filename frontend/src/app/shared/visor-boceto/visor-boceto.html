@@ -14,9 +14,9 @@
 
     <div class="visor__acciones">
       @if (permiteDescargar()) {
-        <button type="button" class="visor__boton visor__boton--texto" (click)="descargar.emit()" [disabled]="descargando()" title="Descargar PDF">
+        <button type="button" class="visor__boton visor__boton--texto" (click)="descargar.emit()" [disabled]="descargando()" [title]="textoDescarga()">
           <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" /></svg>
-          <span>{{ descargando() ? 'Descargando…' : 'Descargar PDF' }}</span>
+          <span>{{ descargando() ? 'Descargando…' : textoDescarga() }}</span>
         </button>
       }
       <button type="button" class="visor__boton" (click)="cerrar.emit()" title="Cerrar (Esc)" aria-label="Cerrar">

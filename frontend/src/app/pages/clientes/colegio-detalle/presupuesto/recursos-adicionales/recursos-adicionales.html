@@ -1,0 +1,51 @@
+@if (cargando()) {
+  <p class="ds-text-muted">Cargando archivos…</p>
+} @else if (!recursos().length) {
+  <p class="ds-text-muted">No se cargaron recursos adicionales en la venta.</p>
+} @else {
+  <ul class="recursos-grid">
+    @for (recurso of recursos(); track recurso.id) {
+      <li>
+        <button type="button" class="recurso" (click)="abrir(recurso)" [title]="recurso.nombre">
+          <span class="recurso__miniatura">
+            @if (miniaturas()[recurso.id]; as url) {
+              <img [src]="url" [alt]="recurso.nombre" loading="lazy" (error)="marcarMiniaturaRota(recurso.id)" />
+            } @else if (generando().has(recurso.id)) {
+              <span class="recurso__spinner" role="status" aria-label="Generando vista previa"></span>
+            } @else {
+              <span class="recurso__extension">{{ recurso.extension || 'archivo' }}</span>
+            }
+          </span>
+          <span class="recurso__nombre">{{ recurso.nombre }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@if (abierto(); as archivo) {
+  @if (archivo.recurso.esImagen) {
+    <!-- Mismo visor que los bocetos: arranca con la miniatura y la cambia por el original cuando llega -->
+    <app-visor-boceto [urlGrande]="archivo.url" [urlPreview]="miniaturas()[archivo.recurso.id] ?? null"
+                      [titulo]="archivo.recurso.nombre" [permiteDescargar]="puedeDescargar()" textoDescarga="Descargar" [escalaAjuste]="0.8"
+                      [descargando]="descargando()" (descargar)="descargar(archivo.recurso)" (cerrar)="cerrar()" />
+  } @else {
+    <div class="visor-backdrop" (click)="cerrar()">
+      <section class="visor" role="dialog" aria-modal="true" [attr.aria-label]="archivo.recurso.nombre" (click)="$event.stopPropagation()">
+        <header class="visor__header">
+          <strong class="visor__titulo">{{ archivo.recurso.nombre }}</strong>
+          <div class="visor__acciones">
+            <a class="ds-button ds-button--ghost ds-button--small" [href]="archivo.url" target="_blank" rel="noopener">Abrir en pestaña nueva</a>
+            @if (puedeDescargar()) {
+              <button type="button" class="ds-button ds-button--secondary ds-button--small" [disabled]="descargando()" (click)="descargar(archivo.recurso)">
+                {{ descargando() ? 'Descargando…' : 'Descargar' }}
+              </button>
+            }
+            <button type="button" class="visor__cerrar" (click)="cerrar()" aria-label="Cerrar">×</button>
+          </div>
+        </header>
+        <iframe class="visor__pdf" [src]="archivo.urlSegura" [title]="archivo.recurso.nombre"></iframe>
+      </section>
+    </div>
+  }
+}

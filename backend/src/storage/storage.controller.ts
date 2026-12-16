@@ -4,7 +4,7 @@ import { PermisosGuard } from '../permisos/guards/permisos.guard';
 import { RequierePermiso } from '../permisos/requiere_permismos.decorator';
 import { SolicitarSubidaStorage } from './dto/SolicitarSubidaStorage.dto';
 import { StorageService } from './storage.service';
-import { limpiarNombreArchivo, REGLAS_ARCHIVO_GENERAL, validarTipoArchivo } from '../common/archivos-subida';
+import { limpiarNombreArchivo, REGLAS_ARCHIVO_GENERAL, rutaMiniaturaRecurso, validarTipoArchivo } from '../common/archivos-subida';
 
 // Carpetas del bucket "imagenes" a las que se puede subir desde Ventas
 const CARPETAS_PERMITIDAS = ['senias', 'recursos_adicionales'];
@@ -26,12 +26,17 @@ export class StorageController
             throw new BadRequestException('Carpeta de guardado no permitida.');
         }
 
-        validarTipoArchivo(dto.mimetype, REGLAS_ARCHIVO_GENERAL);
+        const tipo = validarTipoArchivo(dto.mimetype, REGLAS_ARCHIVO_GENERAL);
 
         const ruta = `${dto.carpetaGuardado}/${limpiarNombreArchivo(dto.nombreArchivo)}`;
         const signedUrl = await this.storageService.crearUrlSubidaImagen(ruta);
 
-        return { ruta, signedUrl };
+        // Recursos adicionales que son fotos: el navegador genera la miniatura y la sube a esta URL
+        const signedUrlMiniatura = dto.carpetaGuardado === 'recursos_adicionales' && tipo.startsWith('image/')
+            ? await this.storageService.crearUrlSubidaImagen(rutaMiniaturaRecurso(ruta), true)
+            : null;
+
+        return { ruta, signedUrl, signedUrlMiniatura };
     }
 
     @Get ('')

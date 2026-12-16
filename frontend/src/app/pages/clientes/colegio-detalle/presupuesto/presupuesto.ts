@@ -1,4 +1,3 @@
-import { CuotasService } from '../../../../services/cuotas/cuotas-service';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
@@ -20,8 +19,9 @@ import { PermisosService } from '../../../../services/permisos/permisos';
 import { BeneficioResponseDTO } from '../../../../services/gestionPedidos/dto/BeneficioResponse.dto';
 import { BeneficioPedidoPostDTO, cantidadSinCargo, formatearBeneficios } from '../../../../services/gestionPedidos/dto/BeneficioPedido.dto';
 import { ModificarPlanPedidoDTO } from '../../../../services/gestionPedidos/dto/modficaciones/ModificarPlanPedido';
-import { clavePlan, CuotaParaMostrar, descuentoHermanos, cuotasParaMostrar, cuotasTodasIguales, etiquetaPlan, pagosDelPlan, parteAgregadoGlobal, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados, aplicarPrecioManual } from '../../../../services/cuotas/plan-cuotas';
+import { clavePlan, descuentoHermanos, etiquetaPlan, pagosDelPlan, parteAgregadoGlobal, PlanCuotas, planDesdeClave, planesConActual, preciosConAgregados, aplicarPrecioManual } from '../../../../services/cuotas/plan-cuotas';
 import { AgregadoProductoPedidoDTO } from '../../../../services/productosPedidos/dto/AgregadoProductoPedido.dto';
+import { RecursosAdicionales } from './recursos-adicionales/recursos-adicionales';
 
 const SEPARADOR_AGREGADOS = ' · Agregado: ';
 
@@ -76,14 +76,13 @@ interface BeneficioSeleccionado
 
 @Component({
   selector: 'app-presupuesto',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, RecursosAdicionales],
   templateUrl: './presupuesto.html',
   styleUrl: './presupuesto.css',
 })
 export class Presupuesto implements OnInit
 {
   private readonly gestionPedidosService = inject(GestionPedidosService);
-  private readonly cuotasService = inject(CuotasService);
   private readonly productosService = inject(ProductosService);
   private readonly gruposService = inject(GruposService);
   private readonly notificaciones = inject(NotificationService);
@@ -152,11 +151,6 @@ export class Presupuesto implements OnInit
   readonly guardandoPlan = signal(false);
   readonly indiceEdicionProductoPlan = signal<number | null>(null);
 
-  // Cuotas reales del pedido (lo que se cobra): pueden no coincidir con el precio de lista del plan,
-  // por ejemplo si la seña quedó fija al cambiar de plan o se pagaron cuotas antes de un cambio
-  readonly cuotasReales = signal<CuotaParaMostrar[]>([]);
-  readonly cuotasRealesIguales = computed(() => cuotasTodasIguales(this.cuotasReales()));
-
 
   // Contadores para ignorar respuestas de precio viejas (llegan desordenadas si se cambian opciones rápido)
   private solicitudCalculoPlan = 0;
@@ -172,9 +166,6 @@ export class Presupuesto implements OnInit
     );
     return productos + this.agregadosGlobalesConPrecios().reduce((total, agregado) => total + agregado.seniaGrupal, 0);
   });
-
-  // Seña acordada: queda fija desde la primera modificación del plan (aunque cambien los productos)
-  readonly seniaAcordada = computed(() => this.presupuestoGrupo()?.pedido.senia_total ?? this.totalSeniaFinal());
 
   readonly totalCuota = computed(() => {
     const productos = this.productosConPrecios().reduce(
@@ -266,8 +257,9 @@ export class Presupuesto implements OnInit
     });
   }
 
-  // Grupo del presupuesto: los precios se piden a la fecha de venta del grupo, no al catálogo actual
-  private idGrupo = 0;
+  // Grupo del presupuesto: los precios se piden a la fecha de venta del grupo, no al catálogo actual.
+  // protected: el template se lo pasa a los recursos adicionales
+  protected idGrupo = 0;
 
   traerPresupuestoGrupo(): void
   {
@@ -283,7 +275,6 @@ export class Presupuesto implements OnInit
           this.presupuestoGrupo.set(presupuesto);
           this.cargando.set(false);
           this.traerPreciosProductos(presupuesto, idGrupo);
-          this.traerCuotasReales(presupuesto.pedido.id, presupuesto.pedido.con_senia);
         },
         error: () => {
           this.cargando.set(false);
@@ -377,16 +368,6 @@ export class Presupuesto implements OnInit
       valorCuotaGrupal: valorCuotaBase * producto.cantidad,
       agregados,
     };
-  }
-
-  private traerCuotasReales(idPedido: number, conSenia: boolean): void
-  {
-    this.cuotasService.traerCuotasIdPedido(idPedido)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (cuotas) => this.cuotasReales.set(cuotasParaMostrar(cuotas, conSenia)),
-        error: () => this.cuotasReales.set([]),
-      });
   }
 
   private combinarAgregadoGlobalConPrecios(

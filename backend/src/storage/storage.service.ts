@@ -63,11 +63,12 @@ export class StorageService {
     }
 
     // URL firmada para que el navegador suba un archivo directo al bucket "imagenes" (sin pasar por Nest)
-    async crearUrlSubidaImagen(ruta: string): Promise<string>
+    // upsert: para las miniaturas, que se pueden volver a generar y pisan la anterior
+    async crearUrlSubidaImagen(ruta: string, upsert = false): Promise<string>
     {
         const { data, error } = await this.supabaseService.supabase.storage
             .from('imagenes')
-            .createSignedUploadUrl(ruta);
+            .createSignedUploadUrl(ruta, { upsert });
 
         if (error)
         {
@@ -75,6 +76,23 @@ export class StorageService {
         }
 
         return data.signedUrl;
+    }
+
+    // Firma varias rutas de una. Las que no existen (ej: imagen sin miniatura todavía) quedan en null
+    async crearUrlsVerImagenes(rutas: string[]): Promise<Map<string, string | null>>
+    {
+        if (!rutas.length) return new Map();
+
+        const { data, error } = await this.supabaseService.supabase.storage
+            .from('imagenes')
+            .createSignedUrls(rutas, 3600);
+
+        if (error)
+        {
+            throw new InternalServerErrorException(error.message);
+        }
+
+        return new Map(data.map(d => [d.path ?? '', d.error ? null : d.signedUrl]));
     }
 
     // Después de una subida directa: revisa en Storage que el archivo exista y que su tipo y tamaño sean válidos.

@@ -206,32 +206,9 @@
     </section>
 
     <section class="ds-card presupuesto-card">
-      <h2 class="ds-heading-3 presupuesto-card__title">Plan de pago</h2>
+      <h2 class="ds-heading-3 presupuesto-card__title">Recursos adicionales</h2>
       <div class="presupuesto-card__body">
-        <dl class="presupuesto-grid">
-          <div class="presupuesto-grid__item">
-            <dt>Valor de la seña</dt>
-            <dd>{{ seniaAcordada() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
-          </div>
-          @if (!cuotasReales().length) {
-            <div class="presupuesto-grid__item">
-              <dt>Valor de cada cuota</dt>
-              <dd>{{ totalCuotaFinal() | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
-            </div>
-          } @else if (cuotasRealesIguales()) {
-            <div class="presupuesto-grid__item">
-              <dt>Valor de cada cuota</dt>
-              <dd>{{ cuotasReales()[0].importe | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
-            </div>
-          } @else {
-            @for (cuota of cuotasReales(); track cuota.etiqueta) {
-              <div class="presupuesto-grid__item">
-                <dt>{{ cuota.etiqueta }}</dt>
-                <dd>{{ cuota.importe | currency: 'ARS' : 'symbol-narrow' : '1.0-0' }}</dd>
-              </div>
-            }
-          }
-        </dl>
+        <app-recursos-adicionales [idGrupo]="idGrupo" />
       </div>
     </section>
   </div>

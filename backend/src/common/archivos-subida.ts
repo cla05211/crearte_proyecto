@@ -60,3 +60,13 @@ export function validarPrefijoRuta(ruta: string | undefined, prefijo: string): s
 
     return ruta;
 }
+
+// Tipo con el que Ventas guarda los recursos adicionales en "documentos"
+export const TIPO_RECURSO_ADICIONAL = 'recurso adicional';
+
+// La miniatura vive al lado del original, así no hace falta guardarla en la base:
+// recursos_adicionales/x.png -> recursos_adicionales/x.png.preview.jpg
+export function rutaMiniaturaRecurso(ruta: string): string
+{
+    return `${ruta}.preview.jpg`;
+}

@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { SubirArchivoStorage } from './dtos/SubirArchivoStorage';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom, map, Observable, switchMap } from 'rxjs';
+import { catchError, firstValueFrom, from, map, Observable, of, switchMap } from 'rxjs';
+import { generarMiniatura } from '../../shared/miniatura/generar-miniatura';
 
 // Tipo que se declara al pedir la URL y se manda en el PUT (tienen que coincidir: el back valida el que guarda Supabase)
 export function tipoArchivo(archivo: Blob): string
@@ -14,6 +15,8 @@ export interface UrlSubida
 {
     ruta: string;
     signedUrl: string;
+    // Solo para recursos adicionales que son fotos: dónde subir la miniatura
+    signedUrlMiniatura?: string | null;
 }
 
 @Injectable({
@@ -47,7 +50,21 @@ export class StorageService
             mimetype: tipoArchivo(datos.archivo),
         });
 
-        return this.subirConUrl(pedirUrl, datos.archivo).pipe(map((ruta) => ({ ruta })));
+        return pedirUrl.pipe(
+            switchMap(({ ruta, signedUrl, signedUrlMiniatura }) => this.subirAUrlFirmada(signedUrl, datos.archivo).pipe(
+                switchMap(() => signedUrlMiniatura ? this.subirMiniatura(signedUrlMiniatura, datos.archivo) : of(null)),
+                map(() => ({ ruta })),
+            )),
+        );
+    }
+
+    // Si falla no frena la venta: la pestaña Presupuesto del cliente la genera la primera vez que se abre
+    private subirMiniatura(signedUrl: string, imagen: Blob): Observable<unknown>
+    {
+        return from(generarMiniatura(imagen)).pipe(
+            switchMap(miniatura => this.subirAUrlFirmada(signedUrl, miniatura)),
+            catchError(() => of(null)),
+        );
     }
 
     obtenerUrlArchivo(ruta: string): Observable<{url:string}>

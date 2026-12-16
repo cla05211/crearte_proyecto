@@ -20,6 +20,10 @@ export class VisorBoceto
     readonly titulo = input('');
     readonly permiteDescargar = input(false);
     readonly descargando = input(false);
+    // En bocetos se baja el PDF; en recursos adicionales se baja la misma foto
+    readonly textoDescarga = input('Descargar PDF');
+    // Qué parte de la pantalla ocupa la imagen al abrirse (1 = todo lo que entra). El zoom sigue funcionando igual
+    readonly escalaAjuste = input(1);
 
     readonly cerrar = output<void>();
     readonly descargar = output<void>();
@@ -108,6 +112,9 @@ export class VisorBoceto
             alto = altoEsc;
             ancho = alto * this.proporcion;
         }
+
+        ancho *= this.escalaAjuste();
+        alto *= this.escalaAjuste();
 
         this.tamanioAjustado.set({ ancho, alto });
         this.zoom.set(1);
