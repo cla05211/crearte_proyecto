@@ -13,7 +13,7 @@
 // Se cargan solo las carpetas que existan. Para sumar una sección a lo que ya está cargado, usar una carpeta
 // que tenga solo esa sección y agregar --forzar.
 //
-// Usa SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY del .env del back. Si ya hay contenido cargado no hace nada,
+// Usa SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY del .env del back (o del archivo que se indique con --env=...). Si ya hay contenido cargado no hace nada,
 // salvo que se agregue --forzar (en ese caso suma lo de la carpeta a lo que ya hay).
 
 import { createClient } from '@supabase/supabase-js';
@@ -34,15 +34,20 @@ if (!carpetaBase || !existsSync(carpetaBase))
     process.exit(1);
 }
 
+// Por defecto usa el .env (base de pruebas). Para otra base: --env=.env.production.local
+const archivoEnv = argumentos.find(a => a.startsWith('--env='))?.slice('--env='.length) ?? '.env';
+
 try
 {
-    process.loadEnvFile('.env');
+    process.loadEnvFile(archivoEnv);
 }
 catch
 {
-    console.error('No se encontró el .env. Corré el script parado en la carpeta backend.');
+    console.error(`No se encontró ${archivoEnv}. Corré el script parado en la carpeta backend.`);
     process.exit(1);
 }
+
+console.log(`Base: ${new URL(process.env.SUPABASE_URL).host} (variables de ${archivoEnv})`);
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },

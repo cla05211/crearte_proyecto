@@ -13,6 +13,10 @@ async function bootstrap() {
   const origenes = [...new Set([
     'http://localhost:4200',
     'https://crearte-proyecto-g4tu.vercel.app',
+    // Página web pública (formulario "Pedí presupuesto")
+    'https://crearte-web-six.vercel.app',
+    'https://creartebuzos.com.ar',
+    'https://www.creartebuzos.com.ar',
     ...origenesEnv,
   ])];
 
