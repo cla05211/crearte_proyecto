@@ -1,0 +1,9 @@
+abc6c3b4d62ecfaea14f3d66a5bea7c5  frontend/.gitignore
+cf72d89a9d3e6c3eb1b2f597c7b62f62  frontend/package.json
+e66027d642982ea3e3b41b505cda9838  frontend/src/app/pages/disenos/disenos-datos.ts
+235c4409b6129f8f5d6b696d14819db0  frontend/src/app/pages/disenos/disenos.html
+a5639e94902feeb8d6462edbcb99530a  frontend/src/app/pages/home/home.html
+d43b65aa71d94be3f593cf8177b516ae  frontend/src/app/pages/home/home.ts
+fccc605869931974822af3d46771b346  frontend/src/app/pages/pedi-presupuesto/pedi-presupuesto.css
+c6320994b729aa500338db3769bfd959  frontend/src/app/pages/pedi-presupuesto/pedi-presupuesto.html
+0503eefe93292e1ba5e142b8acfbe28c  frontend/src/app/pages/pedi-presupuesto/pedi-presupuesto.ts

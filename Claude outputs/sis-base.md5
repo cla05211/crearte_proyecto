@@ -1,0 +1,5 @@
+d401d5255961ff13e112b38b86a55cec  backend/src/app.module.ts
+c6690a447409d322494ef20abd3ce9da  backend/src/storage/storage.service.ts
+2187fa1ebd11610e5e57f6408d3d79c7  backend/src/types/supabase.ts
+50ab43cdac82dfea247a7762f251ee16  frontend/src/app/app.routes.ts
+35ead3302e0acb4b142c359ab4616681  frontend/src/app/shell/shell.html

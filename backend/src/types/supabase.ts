@@ -1525,6 +1525,62 @@ export type Database = {
           },
         ]
       }
+      web_disenios: {
+        Row: {
+          created_at: string
+          id: number
+          nombre: string
+          orden: number
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          nombre: string
+          orden?: number
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          nombre?: string
+          orden?: number
+        }
+        Relationships: []
+      }
+      web_imagenes: {
+        Row: {
+          archivo_url: string
+          created_at: string
+          id: number
+          id_disenio: number | null
+          orden: number
+          tipo: string
+        }
+        Insert: {
+          archivo_url: string
+          created_at?: string
+          id?: number
+          id_disenio?: number | null
+          orden?: number
+          tipo: string
+        }
+        Update: {
+          archivo_url?: string
+          created_at?: string
+          id?: number
+          id_disenio?: number | null
+          orden?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_imagenes_id_disenio_fkey"
+            columns: ["id_disenio"]
+            isOneToOne: false
+            referencedRelation: "web_disenios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       pagos_banco: {

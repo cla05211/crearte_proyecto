@@ -90,6 +90,9 @@
       @if (tienePermiso('ver_estadisticas')) {
         <a routerLink="/estadisticas" routerLinkActive="activo" (click)="cerrarSidebar()">Estadisticas</a>
       }
+      @if (tienePermiso('editar_web')) {
+        <a routerLink="/pagina-web" routerLinkActive="activo" (click)="cerrarSidebar()">Página web</a>
+      }
     </nav>
   </aside>
 

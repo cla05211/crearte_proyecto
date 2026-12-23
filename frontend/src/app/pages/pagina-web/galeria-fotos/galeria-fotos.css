@@ -1,0 +1,112 @@
+.galeria {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.galeria--ocupada {
+  opacity: 0.6;
+}
+.galeria__foto {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.galeria__imagen {
+  aspect-ratio: 3 / 4;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  position: relative;
+}
+.galeria__imagen img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+.galeria__numero {
+  background-color: rgba(0, 0, 0, 0.6);
+  border-radius: var(--radius-full);
+  color: #fff;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  left: var(--space-2);
+  min-width: 1.5rem;
+  padding: 0.1rem 0.45rem;
+  position: absolute;
+  text-align: center;
+  top: var(--space-2);
+}
+.galeria__etiqueta {
+  bottom: var(--space-2);
+  left: var(--space-2);
+  position: absolute;
+}
+.galeria__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.galeria__archivo,
+.galeria__agregar {
+  cursor: pointer;
+  position: relative;
+}
+.galeria__archivo input,
+.galeria__agregar input {
+  height: 1px;
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+}
+.galeria__archivo:focus-within,
+.galeria__agregar:focus-within {
+  box-shadow: var(--focus-ring);
+}
+.galeria__eliminar:not(:disabled) {
+  color: var(--color-danger);
+}
+.galeria__agregar {
+  align-items: center;
+  aspect-ratio: 3 / 4;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  font-weight: var(--font-weight-semibold);
+  gap: var(--space-2);
+  justify-content: center;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+.galeria__agregar span {
+  font-size: var(--font-size-3xl);
+  line-height: 1;
+}
+.galeria__agregar:hover {
+  border-color: var(--color-primary-700);
+  color: var(--color-primary-700);
+}
+.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Collages: son horizontales, se muestran más anchos */
+.galeria--collage {
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+.galeria--collage .galeria__imagen,
+.galeria--collage .galeria__agregar {
+  aspect-ratio: 16 / 9;
+}
+button.galeria__agregar {
+  background: none;
+  font: inherit;
+  width: 100%;
+}

@@ -157,6 +157,12 @@ export const routes: Routes = [
         data: { permiso: 'asignar_consultas' },
       },
       {
+        path: "pagina-web",
+        loadComponent: () => import('./pages/pagina-web/pagina-web').then((archivo) => archivo.PaginaWeb),
+        canActivate: [PermisosGuard],
+        data: { permiso: 'editar_web' },
+      },
+      {
         path: "estadisticas",
         loadComponent: () => import('./pages/estadisticas/estadisticas').then((archivo) => archivo.Estadisticas),
         canActivate: [PermisosGuard],

@@ -1,0 +1,190 @@
+<main class="pagina-web">
+  <section class="ds-container pagina-web__contenedor">
+    <header class="pagina-web__header">
+      <div>
+        <h1 class="ds-heading-1">Página web</h1>
+      </div>
+
+      <div class="publicar">
+        @if (cambiosSinPublicar()) {
+          <span class="ds-badge ds-badge--warning">Hay cambios sin publicar</span>
+        }
+        <button type="button" class="ds-button" [disabled]="publicando() || !!ocupado()" (click)="publicar()">
+          {{ publicando() ? 'Publicando…' : 'Publicar cambios' }}
+        </button>
+      </div>
+    </header>
+
+    <nav class="pagina-web__tabs" aria-label="Secciones de la página web">
+      <button type="button" [class.is-active]="pestania() === 'disenios'" (click)="pestania.set('disenios')">Diseños</button>
+      <button type="button" [class.is-active]="pestania() === 'imagenes'" (click)="pestania.set('imagenes')">Imágenes</button>
+    </nav>
+
+    @if (ocupado()) {
+      <div class="ds-alert ds-alert--warning pagina-web__ocupado" role="status">{{ ocupado() }}</div>
+    }
+
+    @if (error()) {
+      <p class="pagina-web__error" role="alert">{{ error() }}</p>
+    } @else if (cargando()) {
+      <p class="ds-text-muted">Cargando…</p>
+    } @else if (pestania() === 'disenios') {
+
+      @if (seleccionado(); as disenio) {
+        <!-- Un diseño abierto -->
+        <section class="ds-card detalle">
+          <button type="button" class="ds-button ds-button--ghost ds-button--small detalle__volver" (click)="abrirDisenio(null)">
+            ‹ Volver a diseños
+          </button>
+
+          <div class="detalle__nombre">
+            <div class="ds-field">
+              <label class="ds-label" for="nombre-disenio">Nombre</label>
+              <input id="nombre-disenio" class="ds-input" maxlength="60" [value]="nombreEdicion()"
+                     (input)="nombreEdicion.set($any($event.target).value)"
+                     (keydown.enter)="renombrarDisenio(disenio)" />
+            </div>
+            <button type="button" class="ds-button ds-button--secondary"
+                    [disabled]="!!ocupado() || !nombreEdicion().trim() || nombreEdicion().trim() === disenio.nombre"
+                    (click)="renombrarDisenio(disenio)">
+              Guardar nombre
+            </button>
+          </div>
+
+          <div>
+            <h2 class="ds-heading-3">Fotos</h2>
+            <p class="ds-text-muted detalle__ayuda">
+              La 1 es la que se ve en el catálogo y la 2 aparece al pasar el mouse. Todas se ven al abrir el diseño.
+            </p>
+          </div>
+
+          <app-galeria-fotos
+            [imagenes]="disenio.imagenes"
+            [etiquetas]="['Principal', 'Al pasar el mouse']"
+            [ocupado]="!!ocupado()"
+            (mover)="moverFoto(disenio.imagenes, $event.indice, $event.delta)"
+            (reemplazar)="reemplazarFoto('disenio', $event.imagen, $event.archivo)"
+            (eliminar)="eliminarFoto($event)"
+            (agregar)="agregarFotosDisenio(disenio, $event)" />
+
+          <div class="detalle__peligro">
+            <button type="button" class="ds-button ds-button--ghost detalle__eliminar" [disabled]="!!ocupado()" (click)="eliminarDisenio(disenio)">
+              Eliminar diseño
+            </button>
+          </div>
+        </section>
+      } @else {
+        <!-- Nuevo diseño -->
+        <section class="ds-card nuevo" aria-labelledby="nuevo-titulo">
+          <h2 id="nuevo-titulo" class="ds-heading-3">Agregar diseño</h2>
+
+          <div class="nuevo__campos">
+            <div class="ds-field">
+              <label class="ds-label" for="nombre-nuevo">Nombre</label>
+              <input id="nombre-nuevo" class="ds-input" maxlength="60" placeholder="Ej: Atenas"
+                     [value]="nombreNuevo()" (input)="nombreNuevo.set($any($event.target).value)" />
+            </div>
+
+            <label class="ds-button ds-button--secondary nuevo__archivo" [class.is-disabled]="!!ocupado()">
+              Elegir fotos
+              <input type="file" accept="image/*" multiple [disabled]="!!ocupado()" (change)="elegirFotosNuevas($event)" />
+            </label>
+          </div>
+
+          @if (fotosNuevas().length) {
+            <ul class="nuevo__fotos">
+              @for (foto of fotosNuevas(); track foto.preview; let i = $index) {
+                <li>
+                  <img [src]="foto.preview" [alt]="'Foto ' + (i + 1)" />
+                  <span class="nuevo__numero">{{ i + 1 }}</span>
+                  <button type="button" class="nuevo__quitar" [disabled]="!!ocupado()" (click)="quitarFotoNueva(i)" aria-label="Quitar foto">×</button>
+                </li>
+              }
+            </ul>
+          } 
+
+          <div>
+            <button type="button" class="ds-button" [disabled]="!puedeCrear()" (click)="crearDisenio()">Agregar diseño</button>
+          </div>
+        </section>
+
+        <!-- Lista de diseños -->
+        <section aria-labelledby="lista-titulo">
+          <h2 id="lista-titulo" class="ds-heading-3 lista__titulo">Diseños en la página ({{ disenios().length }})</h2>
+
+          @if (!disenios().length) {
+            <p class="ds-text-muted">Todavía no hay diseños cargados.</p>
+          }
+
+          <ul class="lista">
+            @for (disenio of disenios(); track disenio.id; let i = $index, primero = $first, ultimo = $last) {
+              <li class="ds-card lista__item">
+                <button type="button" class="lista__abrir" (click)="abrirDisenio(disenio.id)" [attr.aria-label]="'Editar ' + disenio.nombre">
+                  @if (disenio.imagenes[0]; as principal) {
+                    <img [src]="principal.urlChica" alt="" loading="lazy" />
+                  }
+                </button>
+                <div class="lista__info">
+                  <strong>{{ disenio.nombre }}</strong>
+                  <span class="ds-text-muted">{{ disenio.imagenes.length }} {{ disenio.imagenes.length === 1 ? 'foto' : 'fotos' }}</span>
+                </div>
+                <div class="lista__acciones">
+                  <button type="button" class="ds-button ds-button--ghost ds-button--small" [disabled]="primero || !!ocupado()"
+                          (click)="moverDisenio(i, -1)" aria-label="Mover antes">‹</button>
+                  <button type="button" class="ds-button ds-button--ghost ds-button--small" [disabled]="ultimo || !!ocupado()"
+                          (click)="moverDisenio(i, 1)" aria-label="Mover después">›</button>
+                  <button type="button" class="ds-button ds-button--secondary ds-button--small" (click)="abrirDisenio(disenio.id)">Editar</button>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+    } @else {
+      <!-- Imágenes de las secciones -->
+      @for (seccion of secciones(); track seccion.tipo) {
+        <section class="ds-card seccion">
+          <div>
+            <h2 class="ds-heading-3">{{ seccion.nombre }}</h2>
+            <p class="ds-text-muted">
+              {{ seccion.descripcion }}
+              @if (seccion.maximo > 1) {
+                @if (seccion.etiquetas?.length) {
+                  Van en este orden: {{ seccion.etiquetas?.join(', ') }}.
+                } @else {
+                  Pueden ser de {{ seccion.minimo }} a {{ seccion.maximo }} y van en este orden.
+                }
+              }
+            </p>
+          </div>
+
+          @if (!seccion.imagenes.length) {
+            <p class="ds-alert ds-alert--warning">Esta sección no tiene fotos todavía. Agregá al menos una antes de publicar.</p>
+          }
+
+          <app-galeria-fotos
+            [imagenes]="seccion.imagenes"
+            [minimo]="seccion.minimo"
+            [maximo]="seccion.maximo"
+            [etiquetas]="seccion.etiquetas ?? []"
+            [collage]="!!seccion.collage"
+            [ocupado]="!!ocupado()"
+            (pedirCollage)="abrirArmador(seccion, $event)"
+            (mover)="moverFoto(seccion.imagenes, $event.indice, $event.delta)"
+            (reemplazar)="reemplazarFoto(seccion.tipo, $event.imagen, $event.archivo)"
+            (eliminar)="eliminarFoto($event)"
+            (agregar)="agregarFotosSeccion(seccion, $event)" />
+        </section>
+      }
+    }
+  </section>
+
+  @if (armador(); as datos) {
+    <app-armador-collage
+      [titulo]="datos.imagen ? 'Rearmar collage' : 'Nuevo collage'"
+      [ocupado]="!!ocupado()"
+      (cancelar)="armador.set(null)"
+      (guardar)="guardarCollage($event)" />
+  }
+</main>

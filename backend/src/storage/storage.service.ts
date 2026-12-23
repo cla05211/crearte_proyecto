@@ -9,6 +9,8 @@ import { ReglasArchivo } from '../common/archivos-subida';
 const BUCKET_DISENIOS = 'disenios';
 // Archivos internos de Talles y diseño (capturas / PDFs de resguardo). Bucket privado.
 const BUCKET_EXTRAS = 'extras';
+// Fotos de la página web pública (catálogo de diseños y secciones). Bucket PÚBLICO: el build de la web las descarga sin firmar.
+const BUCKET_WEB = 'web';
 
 @Injectable()
 export class StorageService {
@@ -304,6 +306,64 @@ export class StorageService {
         if (error)
         {
             console.error('No se pudo borrar el extra:', error.message);
+        }
+    }
+
+    //--- Página web ---
+
+    // upsert: si el navegador reintenta la subida de la misma foto, pisa la anterior
+    async crearUrlSubidaWeb(ruta: string): Promise<string>
+    {
+        const { data, error } = await this.supabaseService.supabase.storage
+            .from(BUCKET_WEB)
+            .createSignedUploadUrl(ruta, { upsert: true });
+
+        if (error)
+        {
+            throw new InternalServerErrorException(error.message);
+        }
+
+        return data.signedUrl;
+    }
+
+    // Devuelve los archivos de la carpeta que empiezan con el nombre buscado (ej: el uuid trae la grande y la chica)
+    async buscarArchivosWeb(carpeta: string, nombre: string): Promise<{ name: string; tipo: string; tamanio: number }[]>
+    {
+        const { data, error } = await this.supabaseService.supabase.storage
+            .from(BUCKET_WEB)
+            .list(carpeta, { search: nombre });
+
+        if (error)
+        {
+            throw new InternalServerErrorException(error.message);
+        }
+
+        return data.map(a => ({
+            name: a.name,
+            tipo: String(a.metadata?.mimetype ?? '').toLowerCase(),
+            tamanio: Number(a.metadata?.size ?? 0),
+        }));
+    }
+
+    // Como el bucket es público, la URL no vence
+    urlPublicaWeb(ruta: string): string
+    {
+        return this.supabaseService.supabase.storage
+            .from(BUCKET_WEB)
+            .getPublicUrl(ruta).data.publicUrl;
+    }
+
+    async eliminarArchivosWeb(rutas: string[])
+    {
+        if (!rutas.length) return;
+
+        const { error } = await this.supabaseService.supabase.storage
+            .from(BUCKET_WEB)
+            .remove(rutas);
+
+        if (error)
+        {
+            console.error('No se pudieron borrar las fotos de la web:', error.message);
         }
     }
 }

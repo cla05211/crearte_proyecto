@@ -1,0 +1,9 @@
+dec6b9f959dab2babf4ebc39f4d2bff6  backend/scripts/cargar-contenido-web.mjs
+633ece73c5604eaf8824e803baa7ddb6  backend/src/web-contenido/dto/web-contenido.dto.ts
+8e55e6c82656a2c1278140b99134435f  backend/src/web-contenido/web-contenido.service.ts
+8e21c7cc51ef8501324433a2ee3b1495  frontend/src/app/pages/pagina-web/galeria-fotos/galeria-fotos.css
+7ceaf9d988c376a74996ea3b0b55ea97  frontend/src/app/pages/pagina-web/galeria-fotos/galeria-fotos.html
+72d6a458d8e025b93d86fab1ba42628b  frontend/src/app/pages/pagina-web/galeria-fotos/galeria-fotos.ts
+c5b1e77d6c8f77a403bf510e1cccc6b4  frontend/src/app/pages/pagina-web/pagina-web.html
+4de4001e8c2ddb12f71c629b302e4a3e  frontend/src/app/pages/pagina-web/pagina-web.ts
+60422a8ecb7b46d0ea7f1203932c8a3a  frontend/src/app/services/pagina-web/pagina-web.ts

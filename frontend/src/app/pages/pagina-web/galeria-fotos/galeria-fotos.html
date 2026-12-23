@@ -1,0 +1,61 @@
+<ul class="galeria" [class.galeria--ocupada]="ocupado()" [class.galeria--collage]="collage()">
+  @for (imagen of imagenes(); track imagen.id; let i = $index, primero = $first, ultimo = $last) {
+    <li class="galeria__foto">
+      <div class="galeria__imagen">
+        <img [src]="collage() ? imagen.url : imagen.urlChica" [alt]="'Foto ' + (i + 1)" loading="lazy" />
+        <span class="galeria__numero">{{ i + 1 }}</span>
+        @if (etiqueta(i)) {
+          <span class="ds-badge galeria__etiqueta">{{ etiqueta(i) }}</span>
+        }
+      </div>
+
+      <div class="galeria__acciones">
+        @if (maximo() > 1) {
+          <button type="button" class="ds-button ds-button--ghost ds-button--small" [disabled]="primero || ocupado()"
+                  (click)="mover.emit({ indice: i, delta: -1 })" aria-label="Mover antes">‹</button>
+          <button type="button" class="ds-button ds-button--ghost ds-button--small" [disabled]="ultimo || ocupado()"
+                  (click)="mover.emit({ indice: i, delta: 1 })" aria-label="Mover después">›</button>
+        }
+
+        @if (collage()) {
+          <button type="button" class="ds-button ds-button--secondary ds-button--small" [disabled]="ocupado()" (click)="pedirCollage.emit(imagen)">
+            Rearmar
+          </button>
+        } @else {
+          <label class="ds-button ds-button--secondary ds-button--small galeria__archivo" [class.is-disabled]="ocupado()">
+            Reemplazar
+            <input type="file" accept="image/*" [disabled]="ocupado()" (change)="elegirReemplazo(imagen, $event)" />
+          </label>
+        }
+
+        <button type="button" class="ds-button ds-button--ghost ds-button--small galeria__eliminar"
+                [disabled]="imagenes().length <= minimo() || ocupado()"
+                [title]="imagenes().length <= minimo() ? 'Tiene que quedar al menos ' + minimo() + ' foto' : ''"
+                (click)="eliminar.emit(imagen)">
+          Eliminar
+        </button>
+      </div>
+    </li>
+  }
+
+  @if (imagenes().length < maximo()) {
+    <li class="galeria__foto">
+      @if (collage()) {
+        <button type="button" class="galeria__agregar" [disabled]="ocupado()" (click)="pedirCollage.emit(null)">
+          <span aria-hidden="true">+</span>
+          Nuevo collage
+        </button>
+      } @else {
+        <label class="galeria__agregar" [class.is-disabled]="ocupado()">
+          <span aria-hidden="true">+</span>
+          @if (etiqueta(imagenes().length); as lugar) {
+            Agregar: {{ lugar }}
+          } @else {
+            Agregar fotos
+          }
+          <input type="file" accept="image/*" multiple [disabled]="ocupado()" (change)="elegirNuevas($event)" />
+        </label>
+      }
+    </li>
+  }
+</ul>

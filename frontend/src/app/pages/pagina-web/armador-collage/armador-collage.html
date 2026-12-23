@@ -1,0 +1,67 @@
+<div class="armador-fondo" (click)="!ocupado() && cancelar.emit()"></div>
+
+<section class="ds-card armador" role="dialog" aria-modal="true" aria-labelledby="armador-titulo" (keydown.escape)="!ocupado() && cancelar.emit()">
+  <header class="armador__header">
+    <div>
+      <h2 id="armador-titulo" class="ds-heading-3">{{ titulo() }}</h2>
+      <p class="ds-text-muted">Elegí de {{ minimo }} a {{ maximo }} fotos. La 1 va grande; podés cambiar el orden con las flechas.</p>
+    </div>
+    <button type="button" class="ds-button ds-button--ghost ds-button--small" [disabled]="ocupado()" (click)="cancelar.emit()" aria-label="Cerrar">✕</button>
+  </header>
+
+  <ul class="armador__fotos">
+    @for (foto of fotos(); track foto.preview; let i = $index, primero = $first, ultimo = $last) {
+      <li>
+        <img [src]="foto.preview" [alt]="'Foto ' + (i + 1)" />
+        <span class="armador__numero">{{ i + 1 }}</span>
+        <div class="armador__acciones">
+          <button type="button" [disabled]="primero || ocupado()" (click)="mover(i, -1)" aria-label="Mover antes">‹</button>
+          <button type="button" [disabled]="ocupado()" (click)="quitar(i)" aria-label="Quitar foto">✕</button>
+          <button type="button" [disabled]="ultimo || ocupado()" (click)="mover(i, 1)" aria-label="Mover después">›</button>
+        </div>
+      </li>
+    }
+
+    @if (fotos().length < maximo) {
+      <li>
+        <label class="armador__agregar" [class.is-disabled]="ocupado()">
+          <span aria-hidden="true">+</span>
+          {{ fotos().length ? 'Agregar' : 'Elegir fotos' }}
+          <input type="file" accept="image/*" multiple [disabled]="ocupado()" (change)="elegirFotos($event)" />
+        </label>
+      </li>
+    }
+  </ul>
+
+  @if (error()) {
+    <p class="armador__error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="armador__vista">
+    @if (resultado(); as collage) {
+      <figure class="armador__compu">
+        <img [src]="collage.urlGrande" alt="Vista previa del collage en la compu" />
+        <figcaption>Compu</figcaption>
+      </figure>
+      <figure class="armador__celu">
+        <img [src]="collage.urlChica" alt="Vista previa del collage en el celular" />
+        <figcaption>Celular</figcaption>
+      </figure>
+    } @else {
+      <p class="ds-text-muted armador__vacio">
+        @if (armando()) {
+          Armando el collage…
+        } @else {
+          Cuando elijas al menos {{ minimo }} fotos vas a ver acá cómo queda.
+        }
+      </p>
+    }
+  </div>
+
+  <footer class="armador__footer">
+    <button type="button" class="ds-button ds-button--ghost" [disabled]="ocupado()" (click)="cancelar.emit()">Cancelar</button>
+    <button type="button" class="ds-button" [disabled]="!resultado() || armando() || ocupado()" (click)="confirmar()">
+      {{ ocupado() ? 'Guardando…' : 'Guardar collage' }}
+    </button>
+  </footer>
+</section>

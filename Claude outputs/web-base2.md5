@@ -1,0 +1,9 @@
+0e3e1baceb26ec36fba33ab467799123  frontend/scripts/traer-contenido.mjs
+375c03df87025c6b81d48eefa360b72d  frontend/src/app/contenido/tipos.ts
+f9833666948ef825ec114b3addac6699  frontend/src/app/pages/experiencia-crearte/colegios-datos.ts
+2d31f5e662475af923c32d2a24367a3b  frontend/src/app/pages/experiencia-crearte/experiencia-crearte.css
+c852bbeb09befca33dd8e5e19f336b40  frontend/src/app/pages/experiencia-crearte/experiencia-crearte.html
+398aef8852754042471a37c0af44868d  frontend/src/app/pages/experiencia-crearte/experiencia-crearte.ts
+d41d8cd98f00b204e9800998ecf8427e  frontend/src/app/pages/sobre-crearte/sobre-crearte.css
+fa546f887906dddd6e5cd1ca38cf5025  frontend/src/app/pages/sobre-crearte/sobre-crearte.html
+78721b62d4644bdb4b0213f65aa89928  frontend/src/app/pages/sobre-crearte/sobre-crearte.ts
